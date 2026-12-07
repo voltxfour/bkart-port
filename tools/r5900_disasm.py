@@ -47,6 +47,8 @@ def decode_word(addr, w):
             return f"jalr {REGS[rd]}, {REGS[rs]}"
         if fn == 0x0C:
             return f"syscall 0x{(w >> 6) & 0xFFFFF:x}"
+        if fn == 0x20:
+            return f"add {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
         if fn == 0x21:
             return f"addu {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
         if fn == 0x23:
