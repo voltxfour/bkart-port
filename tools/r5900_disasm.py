@@ -12,6 +12,9 @@ def sign16(val):
     val &= 0xFFFF
     return val - 0x10000 if (val & 0x8000) else val
 
+def branch_target(addr, simm):
+    return (addr + 4 + (simm << 2)) & 0xFFFFFFFF
+
 def decode_word(addr, w):
     op = (w >> 26) & 0x3F
     rs = (w >> 21) & 0x1F
@@ -28,6 +31,16 @@ def decode_word(addr, w):
     if op == 0:
         if fn == 0x00:
             return f"sll {REGS[rd]}, {REGS[rt]}, {sa}"
+        if fn == 0x02:
+            return f"srl {REGS[rd]}, {REGS[rt]}, {sa}"
+        if fn == 0x03:
+            return f"sra {REGS[rd]}, {REGS[rt]}, {sa}"
+        if fn == 0x04:
+            return f"sllv {REGS[rd]}, {REGS[rt]}, {REGS[rs]}"
+        if fn == 0x06:
+            return f"srlv {REGS[rd]}, {REGS[rt]}, {REGS[rs]}"
+        if fn == 0x07:
+            return f"srav {REGS[rd]}, {REGS[rt]}, {REGS[rs]}"
         if fn == 0x08:
             return f"jr {REGS[rs]}"
         if fn == 0x09:
@@ -36,8 +49,18 @@ def decode_word(addr, w):
             return f"syscall 0x{(w >> 6) & 0xFFFFF:x}"
         if fn == 0x21:
             return f"addu {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        if fn == 0x23:
+            return f"subu {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        if fn == 0x24:
+            return f"and {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
         if fn == 0x25:
             return f"or {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        if fn == 0x26:
+            return f"xor {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        if fn == 0x27:
+            return f"nor {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        if fn == 0x2A:
+            return f"slt {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
         if fn == 0x2B:
             return f"sltu {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
         return f".word 0x{w:08x} ; unverified_r5900 special fn=0x{fn:02x}"
@@ -46,19 +69,41 @@ def decode_word(addr, w):
     if op == 0x03:
         return f"jal 0x{tgt:08x}"
     if op == 0x04:
-        return f"beq {REGS[rs]}, {REGS[rt]}, 0x{(addr + 4 + (simm << 2)) & 0xFFFFFFFF:08x}"
+        return f"beq {REGS[rs]}, {REGS[rt]}, 0x{branch_target(addr, simm):08x}"
     if op == 0x05:
-        return f"bne {REGS[rs]}, {REGS[rt]}, 0x{(addr + 4 + (simm << 2)) & 0xFFFFFFFF:08x}"
+        return f"bne {REGS[rs]}, {REGS[rt]}, 0x{branch_target(addr, simm):08x}"
     if op == 0x06:
-        return f"blez {REGS[rs]}, 0x{(addr + 4 + (simm << 2)) & 0xFFFFFFFF:08x}"
+        return f"blez {REGS[rs]}, 0x{branch_target(addr, simm):08x}"
+    if op == 0x07:
+        return f"bgtz {REGS[rs]}, 0x{branch_target(addr, simm):08x}"
     if op == 0x09:
         return f"addiu {REGS[rt]}, {REGS[rs]}, {simm}"
+    if op == 0x0A:
+        return f"slti {REGS[rt]}, {REGS[rs]}, {simm}"
+    if op == 0x0B:
+        return f"sltiu {REGS[rt]}, {REGS[rs]}, {simm}"
+    if op == 0x0C:
+        return f"andi {REGS[rt]}, {REGS[rs]}, 0x{imm:04x}"
     if op == 0x0D:
         return f"ori {REGS[rt]}, {REGS[rs]}, 0x{imm:04x}"
+    if op == 0x0E:
+        return f"xori {REGS[rt]}, {REGS[rs]}, 0x{imm:04x}"
     if op == 0x0F:
         return f"lui {REGS[rt]}, 0x{imm:04x}"
+    if op == 0x20:
+        return f"lb {REGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x21:
+        return f"lh {REGS[rt]}, {simm}({REGS[rs]})"
     if op == 0x23:
         return f"lw {REGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x24:
+        return f"lbu {REGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x25:
+        return f"lhu {REGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x28:
+        return f"sb {REGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x29:
+        return f"sh {REGS[rt]}, {simm}({REGS[rs]})"
     if op == 0x2B:
         return f"sw {REGS[rt]}, {simm}({REGS[rs]})"
     return f".word 0x{w:08x} ; unverified_r5900 op={op}"
