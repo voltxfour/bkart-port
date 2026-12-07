@@ -1,0 +1,84 @@
+import struct
+import sys
+
+REGS = [
+    "zero", "at", "v0", "v1", "a0", "a1", "a2", "a3",
+    "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7",
+    "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7",
+    "t8", "t9", "k0", "k1", "gp", "sp", "fp", "ra",
+]
+
+def sign16(val):
+    val &= 0xFFFF
+    return val - 0x10000 if (val & 0x8000) else val
+
+def decode_word(addr, w):
+    op = (w >> 26) & 0x3F
+    rs = (w >> 21) & 0x1F
+    rt = (w >> 16) & 0x1F
+    rd = (w >> 11) & 0x1F
+    sa = (w >> 6) & 0x1F
+    fn = w & 0x3F
+    imm = w & 0xFFFF
+    simm = sign16(imm)
+    tgt = ((addr + 4) & 0xF0000000) | ((w & 0x03FFFFFF) << 2)
+
+    if w == 0:
+        return "nop"
+    if op == 0:
+        if fn == 0x00:
+            return f"sll {REGS[rd]}, {REGS[rt]}, {sa}"
+        if fn == 0x08:
+            return f"jr {REGS[rs]}"
+        if fn == 0x09:
+            return f"jalr {REGS[rd]}, {REGS[rs]}"
+        if fn == 0x0C:
+            return f"syscall 0x{(w >> 6) & 0xFFFFF:x}"
+        if fn == 0x21:
+            return f"addu {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        if fn == 0x25:
+            return f"or {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        if fn == 0x2B:
+            return f"sltu {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        return f".word 0x{w:08x} ; unverified_r5900 special fn=0x{fn:02x}"
+    if op == 0x02:
+        return f"j 0x{tgt:08x}"
+    if op == 0x03:
+        return f"jal 0x{tgt:08x}"
+    if op == 0x04:
+        return f"beq {REGS[rs]}, {REGS[rt]}, 0x{(addr + 4 + (simm << 2)) & 0xFFFFFFFF:08x}"
+    if op == 0x05:
+        return f"bne {REGS[rs]}, {REGS[rt]}, 0x{(addr + 4 + (simm << 2)) & 0xFFFFFFFF:08x}"
+    if op == 0x06:
+        return f"blez {REGS[rs]}, 0x{(addr + 4 + (simm << 2)) & 0xFFFFFFFF:08x}"
+    if op == 0x09:
+        return f"addiu {REGS[rt]}, {REGS[rs]}, {simm}"
+    if op == 0x0D:
+        return f"ori {REGS[rt]}, {REGS[rs]}, 0x{imm:04x}"
+    if op == 0x0F:
+        return f"lui {REGS[rt]}, 0x{imm:04x}"
+    if op == 0x23:
+        return f"lw {REGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x2B:
+        return f"sw {REGS[rt]}, {simm}({REGS[rs]})"
+    return f".word 0x{w:08x} ; unverified_r5900 op={op}"
+
+def disasm_range(elf_path, start_vaddr, end_vaddr, base_off=0x80, base_vaddr=0x00100000):
+    out = []
+    with open(elf_path, "rb") as f:
+        for addr in range(start_vaddr, end_vaddr, 4):
+            off = base_off + (addr - base_vaddr)
+            f.seek(off)
+            raw = f.read(4)
+            if len(raw) < 4:
+                break
+            w = struct.unpack("<I", raw)[0]
+            out.append(f"0x{addr:08x}: {decode_word(addr, w)}")
+    return out
+
+if __name__ == "__main__":
+    if len(sys.argv) < 4:
+        print("usage: r5900_disasm.py <elf_path> <start_hex> <end_hex>")
+        sys.exit(1)
+    lines = disasm_range(sys.argv[1], int(sys.argv[2], 0), int(sys.argv[3], 0))
+    print("\n".join(lines))
