@@ -13,6 +13,7 @@ disasm_range = mod.disasm_range
 assert decode_word(0x00100000, 0x00000000) == "nop"
 assert decode_word(0x0010011c, 0x3C020027) == "lui v0, 0x0027"
 assert decode_word(0x00100124, 0x24427500) == "addiu v0, v0, 29952"
+assert decode_word(0x00100000, 0x00431020) == "add v0, v0, v1"
 
 buf = bytearray(b"".join(struct.pack("<I", w) for w in [0x00000000, 0x3C020027, 0x24427500, 0x0000000C]))
 with tempfile.NamedTemporaryFile(delete=False) as tf:
