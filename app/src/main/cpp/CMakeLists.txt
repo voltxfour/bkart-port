@@ -4,18 +4,19 @@ project(ps2_r5900_runtime C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-set(RUNTIME_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../runtime)
+get_filename_component(REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../.." ABSOLUTE)
+set(RUNTIME_DIR "${REPO_ROOT}/runtime")
 
 add_library(ps2_r5900 SHARED
-    ${CMAKE_CURRENT_SOURCE_DIR}/jni_bridge.c
-    ${RUNTIME_DIR}/src/r5900_state.c
-    ${RUNTIME_DIR}/src/ee_memory.c
-    ${RUNTIME_DIR}/src/syscall_shim.c
-    ${RUNTIME_DIR}/src/recompiled_blocks.c
+    "${CMAKE_CURRENT_LIST_DIR}/jni_bridge.c"
+    "${RUNTIME_DIR}/src/r5900_state.c"
+    "${RUNTIME_DIR}/src/ee_memory.c"
+    "${RUNTIME_DIR}/src/syscall_shim.c"
+    "${RUNTIME_DIR}/src/recompiled_blocks.c"
 )
 
 target_include_directories(ps2_r5900 PRIVATE
-    ${RUNTIME_DIR}/include
+    "${RUNTIME_DIR}/include"
 )
 
 target_compile_options(ps2_r5900 PRIVATE
