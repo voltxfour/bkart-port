@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 #include "cdvd_io.h"
 
@@ -138,4 +139,37 @@ int cdvd_find_root_entry(cdvd_disc_t *disc, const char *name, uint32_t *out_lsn,
         }
     }
     return -1;
+}
+
+int cdvd_read_file(cdvd_disc_t *disc, const char *name, uint8_t *dst, size_t dst_cap, uint32_t *out_size) {
+    if (!disc || !disc->fp || !name || !dst || dst_cap == 0u) {
+        return -1;
+    }
+    uint32_t lsn = 0u;
+    uint32_t sz = 0u;
+    if (cdvd_find_root_entry(disc, name, &lsn, &sz) != 0) {
+        return -1;
+    }
+    if ((size_t)sz > dst_cap) {
+        return -1;
+    }
+    if (sz == 0u) {
+        if (out_size) *out_size = 0u;
+        return 0;
+    }
+    uint32_t sectors_needed = (sz + CDVD_SECTOR_SIZE - 1u) / CDVD_SECTOR_SIZE;
+    uint8_t *tmp = (uint8_t *)malloc((size_t)sectors_needed * CDVD_SECTOR_SIZE);
+    if (!tmp) {
+        return -1;
+    }
+    if (cdvd_read_sectors(disc, lsn, sectors_needed, tmp) != 0) {
+        free(tmp);
+        return -1;
+    }
+    memcpy(dst, tmp, (size_t)sz);
+    free(tmp);
+    if (out_size) {
+        *out_size = sz;
+    }
+    return 0;
 }
