@@ -107,3 +107,78 @@ with tempfile.TemporaryDirectory() as td:
     assert bytes(out_buf[: len(payload)]) == payload
     lib.cdvd_close(ctypes.byref(disc))
     print("CDVD_IO_TEST_OK")
+
+# Uji citra BIN raw 2352-byte
+with tempfile.TemporaryDirectory() as td_bin:
+    so_path = os.path.join(td_bin, "libcdvd_bin_test.so")
+    subprocess.run(
+        [
+            "aarch64-linux-android-clang",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-std=c11",
+            "-fPIC",
+            "-shared",
+            f"-I{os.path.join(root_dir, 'runtime/include')}",
+            os.path.join(root_dir, "runtime/src/cdvd_io.c"),
+            "-o",
+            so_path,
+        ],
+        check=True,
+    )
+    lib = ctypes.CDLL(so_path)
+
+    class CdvdDiscBin(ctypes.Structure):
+        _fields_ = [
+            ("fp", ctypes.c_void_p),
+            ("file_size", ctypes.c_uint64),
+            ("sector_count", ctypes.c_uint32),
+            ("raw_sector_size", ctypes.c_uint32),
+            ("data_offset", ctypes.c_uint32),
+        ]
+
+    lib.cdvd_open.argtypes = [ctypes.POINTER(CdvdDiscBin), ctypes.c_char_p]
+    lib.cdvd_open.restype = ctypes.c_int
+    lib.cdvd_close.argtypes = [ctypes.POINTER(CdvdDiscBin)]
+    lib.cdvd_find_root_entry.argtypes = [
+        ctypes.POINTER(CdvdDiscBin),
+        ctypes.c_char_p,
+        ctypes.POINTER(ctypes.c_uint32),
+        ctypes.POINTER(ctypes.c_uint32),
+    ]
+    lib.cdvd_find_root_entry.restype = ctypes.c_int
+
+    raw_sec = 2352
+    data_off = 24
+    bin_img = bytearray(raw_sec * 20)
+
+    dot = bytearray(34)
+    dot[0] = 34
+    dot[2:6] = struct.pack("<I", 17)
+    dot[6:10] = struct.pack(">I", 17)
+    dot[10:14] = struct.pack("<I", 2048)
+    dot[14:18] = struct.pack(">I", 2048)
+    dot[25] = 2
+    dot[28:32] = struct.pack("<HH", 1, 1)
+    dot[32] = 1
+    dot[33] = 0x00
+
+    pvd_off = 16 * raw_sec + data_off
+    bin_img[pvd_off] = 1
+    bin_img[pvd_off + 1 : pvd_off + 6] = b"CD001"
+    bin_img[pvd_off + 6] = 1
+    bin_img[pvd_off + 156 : pvd_off + 156 + 34] = dot
+
+    dir_off = 17 * raw_sec + data_off
+    bin_img[dir_off : dir_off + 34] = dot
+
+    bin_path = os.path.join(td_bin, "sample.bin")
+    with open(bin_path, "wb") as f:
+        f.write(bin_img)
+
+    d = CdvdDiscBin()
+    assert lib.cdvd_open(ctypes.byref(d), bin_path.encode()) == 0
+    assert d.raw_sector_size == 2352 and d.data_offset == 24
+    lib.cdvd_close(ctypes.byref(d))
+    print("CDVD_BIN_2352_TEST_OK")

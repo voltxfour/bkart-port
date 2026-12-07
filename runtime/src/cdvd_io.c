@@ -1,16 +1,54 @@
+#define _POSIX_C_SOURCE 200809L
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "cdvd_io.h"
 
-int cdvd_open(cdvd_disc_t *disc, const char *iso_path) {
-    if (!disc || !iso_path || iso_path[0] == '\0') {
+static int cdvd_detect_geometry(cdvd_disc_t *disc) {
+    if (!disc || !disc->fp || disc->file_size == 0u) {
         return -1;
     }
-    memset(disc, 0, sizeof(*disc));
-    FILE *fp = fopen(iso_path, "rb");
-    if (!fp) {
-        return -1;
+    uint8_t probe[6];
+    /* Cek PVD ISO standar di LSN 16 * 2048 + 1 ("CD001") */
+    if (disc->file_size >= 17ull * CDVD_SECTOR_SIZE) {
+        if (fseek(disc->fp, (long)(16ull * CDVD_SECTOR_SIZE + 1ull), SEEK_SET) == 0 &&
+            fread(probe, 1u, 5u, disc->fp) == 5u &&
+            memcmp(probe, "CD001", 5) == 0) {
+            disc->raw_sector_size = CDVD_SECTOR_SIZE;
+            disc->data_offset = 0u;
+            disc->sector_count = (uint32_t)(disc->file_size / CDVD_SECTOR_SIZE);
+            rewind(disc->fp);
+            return 0;
+        }
     }
+    /* Cek PVD BIN raw 2352-byte di LSN 16 * 2352 + 24 + 1 ("CD001") */
+    if (disc->file_size >= 17ull * CDVD_RAW_SECTOR_SIZE) {
+        if (fseek(disc->fp, (long)(16ull * CDVD_RAW_SECTOR_SIZE + CDVD_RAW_DATA_OFFSET + 1ull), SEEK_SET) == 0 &&
+            fread(probe, 1u, 5u, disc->fp) == 5u &&
+            memcmp(probe, "CD001", 5) == 0) {
+            disc->raw_sector_size = CDVD_RAW_SECTOR_SIZE;
+            disc->data_offset = CDVD_RAW_DATA_OFFSET;
+            disc->sector_count = (uint32_t)(disc->file_size / CDVD_RAW_SECTOR_SIZE);
+            rewind(disc->fp);
+            return 0;
+        }
+    }
+    /* Fallback berdasarkan kelipatan ukuran file */
+    if ((disc->file_size % CDVD_RAW_SECTOR_SIZE) == 0u &&
+        (disc->file_size % CDVD_SECTOR_SIZE) != 0u) {
+        disc->raw_sector_size = CDVD_RAW_SECTOR_SIZE;
+        disc->data_offset = CDVD_RAW_DATA_OFFSET;
+        disc->sector_count = (uint32_t)(disc->file_size / CDVD_RAW_SECTOR_SIZE);
+    } else {
+        disc->raw_sector_size = CDVD_SECTOR_SIZE;
+        disc->data_offset = 0u;
+        disc->sector_count = (uint32_t)(disc->file_size / CDVD_SECTOR_SIZE);
+    }
+    rewind(disc->fp);
+    return 0;
+}
+
+static int cdvd_init_from_fp(cdvd_disc_t *disc, FILE *fp) {
     if (fseek(fp, 0, SEEK_END) != 0) {
         fclose(fp);
         return -1;
@@ -23,8 +61,36 @@ int cdvd_open(cdvd_disc_t *disc, const char *iso_path) {
     rewind(fp);
     disc->fp = fp;
     disc->file_size = (uint64_t)sz;
-    disc->sector_count = (uint32_t)(disc->file_size / CDVD_SECTOR_SIZE);
-    return 0;
+    return cdvd_detect_geometry(disc);
+}
+
+int cdvd_open(cdvd_disc_t *disc, const char *iso_path) {
+    if (!disc || !iso_path || iso_path[0] == '\0') {
+        return -1;
+    }
+    memset(disc, 0, sizeof(*disc));
+    FILE *fp = fopen(iso_path, "rb");
+    if (!fp) {
+        return -1;
+    }
+    return cdvd_init_from_fp(disc, fp);
+}
+
+int cdvd_open_fd(cdvd_disc_t *disc, int fd) {
+    if (!disc || fd < 0) {
+        return -1;
+    }
+    memset(disc, 0, sizeof(*disc));
+    int dup_fd = dup(fd);
+    if (dup_fd < 0) {
+        return -1;
+    }
+    FILE *fp = fdopen(dup_fd, "rb");
+    if (!fp) {
+        close(dup_fd);
+        return -1;
+    }
+    return cdvd_init_from_fp(disc, fp);
 }
 
 void cdvd_close(cdvd_disc_t *disc) {
@@ -37,23 +103,26 @@ void cdvd_close(cdvd_disc_t *disc) {
     }
     disc->file_size = 0u;
     disc->sector_count = 0u;
+    disc->raw_sector_size = 0u;
+    disc->data_offset = 0u;
 }
 
 int cdvd_read_sectors(cdvd_disc_t *disc, uint32_t lsn, uint32_t count, void *dst) {
-    if (!disc || !disc->fp || !dst || count == 0u) {
+    if (!disc || !disc->fp || !dst || count == 0u || disc->raw_sector_size == 0u) {
         return -1;
     }
-    uint64_t offset = (uint64_t)lsn * CDVD_SECTOR_SIZE;
-    uint64_t bytes = (uint64_t)count * CDVD_SECTOR_SIZE;
-    if (offset + bytes > disc->file_size) {
-        return -1;
-    }
-    if (fseek(disc->fp, (long)offset, SEEK_SET) != 0) {
-        return -1;
-    }
-    size_t read_bytes = fread(dst, 1u, (size_t)bytes, disc->fp);
-    if (read_bytes != (size_t)bytes) {
-        return -1;
+    uint8_t *out = (uint8_t *)dst;
+    for (uint32_t i = 0u; i < count; i++) {
+        uint64_t offset = (uint64_t)(lsn + i) * disc->raw_sector_size + disc->data_offset;
+        if (offset + CDVD_SECTOR_SIZE > disc->file_size) {
+            return -1;
+        }
+        if (fseek(disc->fp, (long)offset, SEEK_SET) != 0) {
+            return -1;
+        }
+        if (fread(out + (size_t)i * CDVD_SECTOR_SIZE, 1u, CDVD_SECTOR_SIZE, disc->fp) != CDVD_SECTOR_SIZE) {
+            return -1;
+        }
     }
     return 0;
 }

@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <string.h>
 #include <android/log.h>
 
 #include "cdvd_io.h"
@@ -13,12 +14,36 @@
 
 extern void recompiled_0x0010011c(r5900_state_t *st, uint8_t *ram);
 
+static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
+    out_name[0] = '\0';
+    const char *p = strstr(cnf_text, "BOOT2");
+    if (!p) {
+        return;
+    }
+    const char *slash = strchr(p, '\\');
+    if (!slash) {
+        slash = strchr(p, ':');
+    }
+    if (!slash) {
+        return;
+    }
+    slash++;
+    size_t i = 0u;
+    while (slash[i] != '\0' && slash[i] != ';' && slash[i] != '\r' && slash[i] != '\n' && slash[i] != ' ') {
+        if (i + 1u < cap) {
+            out_name[i] = slash[i];
+        }
+        i++;
+    }
+    out_name[(i < cap) ? i : (cap - 1u)] = '\0';
+}
+
 static const char *probe_iso_status(char *out, size_t cap) {
     static const char *candidates[] = {
+        "/storage/emulated/0/Download/downhill.bin",
         "/storage/emulated/0/Download/downhill.iso",
+        "/storage/emulated/0/Download/game.bin",
         "/storage/emulated/0/Download/game.iso",
-        "/sdcard/Download/downhill.iso",
-        "/sdcard/game.iso",
     };
     size_t n = sizeof(candidates) / sizeof(candidates[0]);
     for (size_t i = 0; i < n; i++) {
@@ -26,14 +51,15 @@ static const char *probe_iso_status(char *out, size_t cap) {
         if (cdvd_open(&disc, candidates[i]) == 0) {
             uint32_t lsn = 0u, sz = 0u;
             int found_cnf = (cdvd_find_root_entry(&disc, "SYSTEM.CNF", &lsn, &sz) == 0);
-            snprintf(out, cap, "ready(%uMB,cnf=%d)",
+            snprintf(out, cap, "ready(%uMB,%uB,cnf=%d)",
                      (unsigned)(disc.file_size / (1024u * 1024u)),
+                     (unsigned)disc.raw_sector_size,
                      found_cnf);
             cdvd_close(&disc);
             return out;
         }
     }
-    snprintf(out, cap, "none");
+    snprintf(out, cap, "none (pilih file)");
     return out;
 }
 
@@ -61,7 +87,7 @@ Java_com_ps2port_app_MainActivity_runNativeSmoke(JNIEnv *env, jobject thiz) {
     char iso_buf[64];
     const char *iso_status = probe_iso_status(iso_buf, sizeof(iso_buf));
 
-    char buf[320];
+    char buf[352];
     snprintf(
         buf,
         sizeof(buf),
@@ -71,7 +97,7 @@ Java_com_ps2port_app_MainActivity_runNativeSmoke(JNIEnv *env, jobject thiz) {
         "Native libps2_r5900: Tahap 2 aktif\n"
         "RAM=%s | traps=%llu | v0=0x%llx\n"
         "sys=%llu (last=%llu, k=%llu/u=%llu) | sp=0x%x\n"
-        "iso=%s",
+        "disc=%s",
         mem_status,
         (unsigned long long)st.unverified_traps,
         (unsigned long long)st.gpr[2],
@@ -83,16 +109,57 @@ Java_com_ps2port_app_MainActivity_runNativeSmoke(JNIEnv *env, jobject thiz) {
         iso_status
     );
 
-    LOGI("runNativeSmoke: ram=%s traps=%llu v0=0x%llx sys=%llu last=%llu k=%llu u=%llu sp=0x%x iso=%s",
-         mem_status,
-         (unsigned long long)st.unverified_traps,
-         (unsigned long long)st.gpr[2],
-         (unsigned long long)st.syscall_count,
-         (unsigned long long)st.last_syscall,
-         (unsigned long long)st.known_syscalls,
-         (unsigned long long)st.unknown_syscalls,
-         (unsigned int)sp_check,
-         iso_status);
-
     return (*env)->NewStringUTF(env, buf);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint fd, jstring displayName) {
+    (void)thiz;
+    const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
+    cdvd_disc_t disc;
+    char out[512];
+
+    if (cdvd_open_fd(&disc, (int)fd) != 0) {
+        snprintf(out, sizeof(out), "Disc: %s\nStatus: GAGAL membuka file descriptor", name_c ? name_c : "disc");
+        if (displayName && name_c) (*env)->ReleaseStringUTFChars(env, displayName, name_c);
+        return (*env)->NewStringUTF(env, out);
+    }
+
+    uint8_t cnf_buf[1024];
+    uint32_t cnf_sz = 0u;
+    char elf_name[64] = {0};
+    uint32_t elf_lsn = 0u, elf_sz = 0u;
+    int cnf_ok = (cdvd_read_file(&disc, "SYSTEM.CNF", cnf_buf, sizeof(cnf_buf) - 1u, &cnf_sz) == 0);
+    int elf_ok = 0;
+
+    if (cnf_ok) {
+        cnf_buf[cnf_sz] = '\0';
+        parse_boot_elf_name((const char *)cnf_buf, elf_name, sizeof(elf_name));
+        if (elf_name[0] != '\0') {
+            elf_ok = (cdvd_find_root_entry(&disc, elf_name, &elf_lsn, &elf_sz) == 0);
+        }
+    }
+
+    snprintf(
+        out,
+        sizeof(out),
+        "Disc: %s\n"
+        "Ukuran: %u MB | Sektor: %uB (%u sektor)\n"
+        "SYSTEM.CNF: %s\n"
+        "Boot ELF: %s (%s, %u KB @ LSN %u)",
+        name_c ? name_c : "disc",
+        (unsigned)(disc.file_size / (1024u * 1024u)),
+        (unsigned)disc.raw_sector_size,
+        (unsigned)disc.sector_count,
+        cnf_ok ? "OK" : "TIDAK DITEMUKAN",
+        elf_name[0] ? elf_name : "-",
+        elf_ok ? "TERBACA" : "BELUM ADA",
+        (unsigned)(elf_sz / 1024u),
+        (unsigned)elf_lsn
+    );
+
+    LOGI("inspectDiscFd: %s", out);
+    cdvd_close(&disc);
+    if (displayName && name_c) (*env)->ReleaseStringUTFChars(env, displayName, name_c);
+    return (*env)->NewStringUTF(env, out);
 }
