@@ -7,6 +7,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(RUNTIME_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../runtime)
 
 add_library(ps2_r5900 SHARED
+    ${CMAKE_CURRENT_SOURCE_DIR}/jni_bridge.c
     ${RUNTIME_DIR}/src/r5900_state.c
     ${RUNTIME_DIR}/src/ee_memory.c
     ${RUNTIME_DIR}/src/syscall_shim.c
