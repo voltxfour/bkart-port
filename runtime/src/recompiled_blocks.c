@@ -46,7 +46,7 @@ void recompiled_0x0010011c(r5900_state_t *st, uint8_t *ram) {
     /* 0x001001a8 */ r5900_trap_unverified(st, 0x001001a8u, 0x42000038u); /* .word 0x42000038 ; unverified_r5900 op=16 */
     /* 0x001001ac */ st->gpr[2] = (uint64_t)((int32_t)(0x0027u << 16));
     /* 0x001001b0 */ st->gpr[2] = (uint64_t)((int32_t)st->gpr[2] + 31872);
-    /* 0x001001b4 */ /* lifted: lw a0, 0(v0) */
+    /* 0x001001b4 */ st->gpr[4] = (uint64_t)(int64_t)(int32_t)ee_buf_read32(ram, (uint32_t)(st->gpr[2] + (0)));
     /* 0x001001b8 */ /* lifted: jal 0x00119550 */
     /* delay slot follows on next word */
     /* 0x001001bc */ st->gpr[5] = (uint64_t)((int32_t)st->gpr[2] + 4);

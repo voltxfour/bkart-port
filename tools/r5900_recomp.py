@@ -39,6 +39,16 @@ def lift_word(addr, w, disasm_mod):
         return f"st->gpr[{rt}] = (uint64_t)((int32_t)st->gpr[{rs}] + {simm});"
     if op == 0x0F:
         return f"st->gpr[{rt}] = (uint64_t)((int32_t)(0x{imm:04x}u << 16));"
+    if op == 0x1E:
+        return f"st->gpr[{rt}] = (uint64_t)ee_buf_read32(ram, (uint32_t)(st->gpr[{rs}] + ({simm})));"
+    if op == 0x23:
+        return f"st->gpr[{rt}] = (uint64_t)(int64_t)(int32_t)ee_buf_read32(ram, (uint32_t)(st->gpr[{rs}] + ({simm})));"
+    if op == 0x2B:
+        return f"ee_buf_write32(ram, (uint32_t)(st->gpr[{rs}] + ({simm})), (uint32_t)st->gpr[{rt}]);"
+    if op == 0x37:
+        return f"st->gpr[{rt}] = ee_buf_read64(ram, (uint32_t)(st->gpr[{rs}] + ({simm})));"
+    if op == 0x3F:
+        return f"ee_buf_write64(ram, (uint32_t)(st->gpr[{rs}] + ({simm})), st->gpr[{rt}]);"
     if op == 0:
         if fn == 0x21:
             return f"st->gpr[{rd}] = (uint64_t)((uint32_t)st->gpr[{rs}] + (uint32_t)st->gpr[{rt}]);"

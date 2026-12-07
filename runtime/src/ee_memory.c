@@ -37,3 +37,31 @@ void ee_write32(ee_mem_t *mem, uint32_t vaddr, uint32_t val) {
     if (!mem || !mem->ram || (size_t)off + 4u > mem->ram_size) return;
     memcpy(mem->ram + off, &val, sizeof(val));
 }
+
+uint32_t ee_buf_read32(const uint8_t *ram, uint32_t vaddr) {
+    uint32_t off = mask_vaddr(vaddr);
+    if (!ram || (size_t)off + 4u > PS2_RAM_SIZE) return 0u;
+    uint32_t val = 0u;
+    memcpy(&val, ram + off, sizeof(val));
+    return val;
+}
+
+void ee_buf_write32(uint8_t *ram, uint32_t vaddr, uint32_t val) {
+    uint32_t off = mask_vaddr(vaddr);
+    if (!ram || (size_t)off + 4u > PS2_RAM_SIZE) return;
+    memcpy(ram + off, &val, sizeof(val));
+}
+
+uint64_t ee_buf_read64(const uint8_t *ram, uint32_t vaddr) {
+    uint32_t off = mask_vaddr(vaddr);
+    if (!ram || (size_t)off + 8u > PS2_RAM_SIZE) return 0u;
+    uint64_t val = 0u;
+    memcpy(&val, ram + off, sizeof(val));
+    return val;
+}
+
+void ee_buf_write64(uint8_t *ram, uint32_t vaddr, uint64_t val) {
+    uint32_t off = mask_vaddr(vaddr);
+    if (!ram || (size_t)off + 8u > PS2_RAM_SIZE) return;
+    memcpy(ram + off, &val, sizeof(val));
+}

@@ -17,3 +17,8 @@ uint32_t ee_read32(const ee_mem_t *mem, uint32_t vaddr);
 void ee_write32(ee_mem_t *mem, uint32_t vaddr, uint32_t val);
 
 #endif
+
+uint32_t ee_buf_read32(const uint8_t *ram, uint32_t vaddr);
+void ee_buf_write32(uint8_t *ram, uint32_t vaddr, uint32_t val);
+uint64_t ee_buf_read64(const uint8_t *ram, uint32_t vaddr);
+void ee_buf_write64(uint8_t *ram, uint32_t vaddr, uint64_t val);
