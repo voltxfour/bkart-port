@@ -27,10 +27,10 @@ void recompiled_0x0010011c(r5900_state_t *st, uint8_t *ram) {
     /* 0x00100164 */ st->gpr[6] = (uint64_t)((int32_t)st->gpr[6] + 0);
     /* 0x00100168 */ st->gpr[7] = (uint64_t)((int32_t)st->gpr[7] + 31872);
     /* 0x0010016c */ st->gpr[8] = (uint64_t)((int32_t)st->gpr[8] + 464);
-    /* 0x00100170 */ st->gpr[28] = st->gpr[4] | st->gpr[0];
+    /* 0x00100170 */ st->gpr[28] = st->gpr[4] | st->gpr[0]; /* lifted: or gp, a0, zero */
     /* 0x00100174 */ st->gpr[3] = (int64_t)(60);
     /* 0x00100178 */ r5900_handle_syscall(st, 0x0u); /* lifted: syscall 0x0 */
-    /* 0x0010017c */ st->gpr[29] = st->gpr[2] | st->gpr[0];
+    /* 0x0010017c */ st->gpr[29] = st->gpr[2] | st->gpr[0]; /* lifted: or sp, v0, zero */
     /* 0x00100180 */ st->gpr[4] = (uint64_t)((int32_t)(0x002cu << 16));
     /* 0x00100184 */ st->gpr[5] = (uint64_t)((int32_t)(0x0000u << 16));
     /* 0x00100188 */ st->gpr[4] = (uint64_t)((int32_t)st->gpr[4] + 8832);
@@ -42,7 +42,7 @@ void recompiled_0x0010011c(r5900_state_t *st, uint8_t *ram) {
     /* 0x0010019c */ /* nop */
     /* 0x001001a0 */ st->gpr[31] = (uint64_t)(0x001001a8u); /* lifted: jal 0x00101f20 */
     /* delay slot follows on next word */
-    /* 0x001001a4 */ st->gpr[4] = st->gpr[0] | st->gpr[0];
+    /* 0x001001a4 */ st->gpr[4] = st->gpr[0] | st->gpr[0]; /* lifted: or a0, zero, zero */
     /* 0x001001a8 */ r5900_trap_unverified(st, 0x001001a8u, 0x42000038u); /* .word 0x42000038 ; unverified_r5900 op=16 */
     /* 0x001001ac */ st->gpr[2] = (uint64_t)((int32_t)(0x0027u << 16));
     /* 0x001001b0 */ st->gpr[2] = (uint64_t)((int32_t)st->gpr[2] + 31872);
@@ -50,12 +50,12 @@ void recompiled_0x0010011c(r5900_state_t *st, uint8_t *ram) {
     /* 0x001001b8 */ st->gpr[31] = (uint64_t)(0x001001c0u); /* lifted: jal 0x00119550 */
     /* delay slot follows on next word */
     /* 0x001001bc */ st->gpr[5] = (uint64_t)((int32_t)st->gpr[2] + 4);
-    /* 0x001001c0 */ /* lifted: j 0x0010af50 */
+    /* 0x001001c0 */ st->pc = 0x0010af50u; /* lifted: j 0x0010af50 */
     /* delay slot follows on next word */
-    /* 0x001001c4 */ st->gpr[4] = st->gpr[2] | st->gpr[0];
-    /* 0x001001c8 */ /* lifted: j 0x0010af50 */
+    /* 0x001001c4 */ st->gpr[4] = st->gpr[2] | st->gpr[0]; /* lifted: or a0, v0, zero */
+    /* 0x001001c8 */ st->pc = 0x0010af50u; /* lifted: j 0x0010af50 */
     /* delay slot follows on next word */
-    /* 0x001001cc */ st->gpr[4] = st->gpr[0] | st->gpr[0];
+    /* 0x001001cc */ st->gpr[4] = st->gpr[0] | st->gpr[0]; /* lifted: or a0, zero, zero */
     /* 0x001001d0 */ st->gpr[3] = (int64_t)(35);
     /* 0x001001d4 */ r5900_handle_syscall(st, 0x0u); /* lifted: syscall 0x0 */
     /* 0x001001d8 */ /* nop */

@@ -51,13 +51,13 @@ def lift_word(addr, w, disasm_mod):
         return f"ee_buf_write64(ram, (uint32_t)(st->gpr[{rs}] + ({simm})), st->gpr[{rt}]);"
     if op == 0:
         if fn == 0x21:
-            return f"st->gpr[{rd}] = (uint64_t)((uint32_t)st->gpr[{rs}] + (uint32_t)st->gpr[{rt}]);"
+            return f"st->gpr[{rd}] = (uint64_t)((uint32_t)st->gpr[{rs}] + (uint32_t)st->gpr[{rt}]); /* lifted: {asm} */"
         if fn == 0x2D:
-            return f"st->gpr[{rd}] = st->gpr[{rs}] + st->gpr[{rt}];"
+            return f"st->gpr[{rd}] = st->gpr[{rs}] + st->gpr[{rt}]; /* lifted: {asm} */"
         if fn == 0x25:
-            return f"st->gpr[{rd}] = st->gpr[{rs}] | st->gpr[{rt}];"
+            return f"st->gpr[{rd}] = st->gpr[{rs}] | st->gpr[{rt}]; /* lifted: {asm} */"
         if fn == 0x00:
-            return f"st->gpr[{rd}] = (uint64_t)((uint32_t)st->gpr[{rt}] << {sa});"
+            return f"st->gpr[{rd}] = (uint64_t)((uint32_t)st->gpr[{rt}] << {sa}); /* lifted: {asm} */"
     if op == 0 and fn == 0x0C:
         code = (w >> 6) & 0xFFFFF
         return f"r5900_handle_syscall(st, 0x{code:x}u); /* lifted: {asm} */"
@@ -65,6 +65,9 @@ def lift_word(addr, w, disasm_mod):
         return f"st->gpr[{rd}] = (uint64_t)(((uint32_t)st->gpr[{rs}] < (uint32_t)st->gpr[{rt}]) ? 1u : 0u); /* lifted: {asm} */"
     if op == 0x03:
         return f"st->gpr[31] = (uint64_t)(0x{addr + 8:08x}u); /* lifted: {asm} */"
+    if op == 0x02:
+        tgt = ((addr + 4) & 0xF0000000) | ((w & 0x03FFFFFF) << 2)
+        return f"st->pc = 0x{tgt:08x}u; /* lifted: {asm} */"
     return f"/* lifted: {asm} */"
 
 def emit_c_range(elf_path, start_vaddr, end_vaddr, base_off=0x80, base_vaddr=0x00100000):
