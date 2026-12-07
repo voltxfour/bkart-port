@@ -52,12 +52,26 @@ def lift_word(addr, w, disasm_mod):
     if op == 0:
         if fn == 0x21:
             return f"st->gpr[{rd}] = (uint64_t)((uint32_t)st->gpr[{rs}] + (uint32_t)st->gpr[{rt}]); /* lifted: {asm} */"
-        if fn == 0x2D:
-            return f"st->gpr[{rd}] = st->gpr[{rs}] + st->gpr[{rt}]; /* lifted: {asm} */"
+        if fn == 0x23:
+            return f"st->gpr[{rd}] = (uint64_t)(int64_t)(int32_t)((uint32_t)st->gpr[{rs}] - (uint32_t)st->gpr[{rt}]); /* lifted: {asm} */"
+        if fn == 0x24:
+            return f"st->gpr[{rd}] = st->gpr[{rs}] & st->gpr[{rt}]; /* lifted: {asm} */"
         if fn == 0x25:
             return f"st->gpr[{rd}] = st->gpr[{rs}] | st->gpr[{rt}]; /* lifted: {asm} */"
+        if fn == 0x26:
+            return f"st->gpr[{rd}] = st->gpr[{rs}] ^ st->gpr[{rt}]; /* lifted: {asm} */"
+        if fn == 0x27:
+            return f"st->gpr[{rd}] = ~(st->gpr[{rs}] | st->gpr[{rt}]); /* lifted: {asm} */"
+        if fn == 0x2A:
+            return f"st->gpr[{rd}] = (uint64_t)(((int32_t)st->gpr[{rs}] < (int32_t)st->gpr[{rt}]) ? 1u : 0u); /* lifted: {asm} */"
+        if fn == 0x2D:
+            return f"st->gpr[{rd}] = st->gpr[{rs}] + st->gpr[{rt}]; /* lifted: {asm} */"
         if fn == 0x00:
-            return f"st->gpr[{rd}] = (uint64_t)((uint32_t)st->gpr[{rt}] << {sa}); /* lifted: {asm} */"
+            return f"st->gpr[{rd}] = (uint64_t)(int64_t)(int32_t)((uint32_t)st->gpr[{rt}] << {sa}); /* lifted: {asm} */"
+        if fn == 0x02:
+            return f"st->gpr[{rd}] = (uint64_t)(int64_t)(int32_t)((uint32_t)st->gpr[{rt}] >> {sa}); /* lifted: {asm} */"
+        if fn == 0x03:
+            return f"st->gpr[{rd}] = (uint64_t)(int64_t)((int32_t)st->gpr[{rt}] >> {sa}); /* lifted: {asm} */"
     if op == 0 and fn == 0x0C:
         code = (w >> 6) & 0xFFFFF
         return f"r5900_handle_syscall(st, 0x{code:x}u); /* lifted: {asm} */"
