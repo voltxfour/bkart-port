@@ -51,7 +51,9 @@ class Img:
         self.close()
 
 def read_sectors(f, lba, n=1):
-    return f.read(lba, n * SECTOR)
+    fp = getattr(f, "fp", getattr(f, "f", f))
+    fp.seek(lba * SECTOR)
+    return fp.read(n * SECTOR)
 
 def parse_dir(f, lba, size):
     """Daftar entri direktori ISO9660: (nama, lba, ukuran, is_dir)."""
@@ -98,7 +100,10 @@ def find(f, path):
     raise IsoError("tidak ada di ISO: " + path)
 
 def read_file(f, ext, sz):
-    return f.read(ext, sz)
+    if sz <= 0:
+        return b""
+    n = (sz + SECTOR - 1) // SECTOR
+    return read_sectors(f, ext, n)[:sz]
 
 def boot_path(system_cnf):
     m = re.search(rb"BOOT2\s*=\s*cdrom0:\\?([^\s;]+)", system_cnf, re.I)
@@ -149,4 +154,3 @@ def main(argv):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
-PSEOF
