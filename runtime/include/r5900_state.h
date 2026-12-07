@@ -12,6 +12,8 @@ typedef struct {
     uint32_t branch_target;
     uint8_t pending_branch;
     uint64_t unverified_traps;
+    uint64_t syscall_count;
+    uint64_t last_syscall;
 } r5900_state_t;
 
 void r5900_state_reset(r5900_state_t *st, uint32_t entry_pc);

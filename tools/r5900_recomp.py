@@ -58,6 +58,13 @@ def lift_word(addr, w, disasm_mod):
             return f"st->gpr[{rd}] = st->gpr[{rs}] | st->gpr[{rt}];"
         if fn == 0x00:
             return f"st->gpr[{rd}] = (uint64_t)((uint32_t)st->gpr[{rt}] << {sa});"
+    if op == 0 and fn == 0x0C:
+        code = (w >> 6) & 0xFFFFF
+        return f"r5900_handle_syscall(st, 0x{code:x}u); /* lifted: {asm} */"
+    if op == 0 and fn == 0x2B:
+        return f"st->gpr[{rd}] = (uint64_t)(((uint32_t)st->gpr[{rs}] < (uint32_t)st->gpr[{rt}]) ? 1u : 0u); /* lifted: {asm} */"
+    if op == 0x03:
+        return f"st->gpr[31] = (uint64_t)(0x{addr + 8:08x}u); /* lifted: {asm} */"
     return f"/* lifted: {asm} */"
 
 def emit_c_range(elf_path, start_vaddr, end_vaddr, base_off=0x80, base_vaddr=0x00100000):

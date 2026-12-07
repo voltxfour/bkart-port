@@ -38,16 +38,21 @@ Java_com_ps2port_app_MainActivity_runNativeSmoke(JNIEnv *env, jobject thiz) {
         "Boot ELF: SLES_513.02 (Bomberman)\n"
         "entry=0x00100008 MIPS\n"
         "Native libps2_r5900: Tahap 2 aktif\n"
-        "RAM=%s | traps=%llu | v0=0x%llx",
+        "RAM=%s | traps=%llu | v0=0x%llx\n"
+        "sys=%llu (last=%llu)",
         mem_status,
         (unsigned long long)st.unverified_traps,
-        (unsigned long long)st.gpr[2]
+        (unsigned long long)st.gpr[2],
+        (unsigned long long)st.syscall_count,
+        (unsigned long long)st.last_syscall
     );
 
-    LOGI("runNativeSmoke: ram=%s traps=%llu v0=0x%llx",
+    LOGI("runNativeSmoke: ram=%s traps=%llu v0=0x%llx sys=%llu last=%llu",
          mem_status,
          (unsigned long long)st.unverified_traps,
-         (unsigned long long)st.gpr[2]);
+         (unsigned long long)st.gpr[2],
+         (unsigned long long)st.syscall_count,
+         (unsigned long long)st.last_syscall);
 
     return (*env)->NewStringUTF(env, buf);
 }
