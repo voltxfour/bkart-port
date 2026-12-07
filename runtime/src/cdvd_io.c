@@ -56,3 +56,86 @@ int cdvd_read_sectors(cdvd_disc_t *disc, uint32_t lsn, uint32_t count, void *dst
     }
     return 0;
 }
+
+static uint32_t cdvd_le32(const uint8_t *p) {
+    return (uint32_t)p[0] |
+           ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) |
+           ((uint32_t)p[3] << 24);
+}
+
+static int cdvd_name_match(const char *id, size_t id_len, const char *target) {
+    size_t clean_len = id_len;
+    for (size_t i = 0; i < id_len; i++) {
+        if (id[i] == ';') {
+            clean_len = i;
+            break;
+        }
+    }
+    if (clean_len > 0 && id[clean_len - 1] == '.') {
+        clean_len--;
+    }
+    size_t tlen = strlen(target);
+    if (clean_len != tlen) {
+        return 0;
+    }
+    for (size_t i = 0; i < tlen; i++) {
+        char a = id[i];
+        char b = target[i];
+        if (a >= 'a' && a <= 'z') a = (char)(a - 'a' + 'A');
+        if (b >= 'a' && b <= 'z') b = (char)(b - 'a' + 'A');
+        if (a != b) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int cdvd_find_root_entry(cdvd_disc_t *disc, const char *name, uint32_t *out_lsn, uint32_t *out_size) {
+    if (!disc || !disc->fp || !name || !out_lsn || !out_size) {
+        return -1;
+    }
+    uint8_t pvd[CDVD_SECTOR_SIZE];
+    if (cdvd_read_sectors(disc, 16u, 1u, pvd) != 0) {
+        return -1;
+    }
+    if (pvd[0] != 1u || memcmp(pvd + 1, "CD001", 5) != 0) {
+        return -1;
+    }
+    const uint8_t *root_rec = pvd + 156;
+    uint32_t dir_lsn = cdvd_le32(root_rec + 2);
+    uint32_t dir_size = cdvd_le32(root_rec + 10);
+    if (dir_lsn == 0u || dir_size == 0u) {
+        return -1;
+    }
+
+    uint8_t sec[CDVD_SECTOR_SIZE];
+    for (uint32_t off = 0u; off < dir_size; off += CDVD_SECTOR_SIZE) {
+        uint32_t cur_lsn = dir_lsn + (off / CDVD_SECTOR_SIZE);
+        if (cdvd_read_sectors(disc, cur_lsn, 1u, sec) != 0) {
+            return -1;
+        }
+        uint32_t i = 0u;
+        while (i < CDVD_SECTOR_SIZE) {
+            uint8_t rec_len = sec[i];
+            if (rec_len == 0u) {
+                break;
+            }
+            if (i + rec_len > CDVD_SECTOR_SIZE || rec_len < 34u) {
+                break;
+            }
+            const uint8_t *r = sec + i;
+            uint8_t name_len = r[32];
+            if (33u + name_len <= rec_len) {
+                const char *id = (const char *)(r + 33);
+                if (cdvd_name_match(id, name_len, name)) {
+                    *out_lsn = cdvd_le32(r + 2);
+                    *out_size = cdvd_le32(r + 10);
+                    return 0;
+                }
+            }
+            i += rec_len;
+        }
+    }
+    return -1;
+}
