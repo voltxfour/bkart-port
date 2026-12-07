@@ -8,6 +8,8 @@ REGS = [
     "t8", "t9", "k0", "k1", "gp", "sp", "fp", "ra",
 ]
 
+FPREGS = [f"f{i}" for i in range(32)]
+
 def sign16(val):
     val &= 0xFFFF
     return val - 0x10000 if (val & 0x8000) else val
@@ -65,6 +67,8 @@ def decode_word(addr, w):
             return f"slt {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
         if fn == 0x2B:
             return f"sltu {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
+        if fn == 0x2D:
+            return f"daddu {REGS[rd]}, {REGS[rs]}, {REGS[rt]}"
         return f".word 0x{w:08x} ; unverified_r5900 special fn=0x{fn:02x}"
     if op == 0x02:
         return f"j 0x{tgt:08x}"
@@ -92,6 +96,15 @@ def decode_word(addr, w):
         return f"xori {REGS[rt]}, {REGS[rs]}, 0x{imm:04x}"
     if op == 0x0F:
         return f"lui {REGS[rt]}, 0x{imm:04x}"
+    if op == 0x11:
+        fmt = rs
+        if fmt == 0x00 and (w & 0x7FF) == 0:
+            return f"mfc1 {REGS[rt]}, {FPREGS[rd]}"
+        if fmt == 0x04 and (w & 0x7FF) == 0:
+            return f"mtc1 {REGS[rt]}, {FPREGS[rd]}"
+        return f".word 0x{w:08x} ; unverified_r5900 cop1 fmt=0x{fmt:02x}"
+    if op == 0x1E:
+        return f"lwu {REGS[rt]}, {simm}({REGS[rs]})"
     if op == 0x20:
         return f"lb {REGS[rt]}, {simm}({REGS[rs]})"
     if op == 0x21:
@@ -108,6 +121,14 @@ def decode_word(addr, w):
         return f"sh {REGS[rt]}, {simm}({REGS[rs]})"
     if op == 0x2B:
         return f"sw {REGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x31:
+        return f"lwc1 {FPREGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x37:
+        return f"ld {REGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x39:
+        return f"swc1 {FPREGS[rt]}, {simm}({REGS[rs]})"
+    if op == 0x3F:
+        return f"sd {REGS[rt]}, {simm}({REGS[rs]})"
     return f".word 0x{w:08x} ; unverified_r5900 op={op}"
 
 def disasm_range(elf_path, start_vaddr, end_vaddr, base_off=0x80, base_vaddr=0x00100000):
