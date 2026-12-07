@@ -1,0 +1,12 @@
+*.iso
+*.bin
+*.elf
+*.irx
+*.img
+out/
+SLUS_*
+SLES_*
+__pycache__/
+.gradle/
+build/
+local.properties
