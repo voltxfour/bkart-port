@@ -39,20 +39,24 @@ Java_com_ps2port_app_MainActivity_runNativeSmoke(JNIEnv *env, jobject thiz) {
         "entry=0x00100008 MIPS\n"
         "Native libps2_r5900: Tahap 2 aktif\n"
         "RAM=%s | traps=%llu | v0=0x%llx\n"
-        "sys=%llu (last=%llu)",
+        "sys=%llu (last=%llu, k=%llu/u=%llu)",
         mem_status,
         (unsigned long long)st.unverified_traps,
         (unsigned long long)st.gpr[2],
         (unsigned long long)st.syscall_count,
-        (unsigned long long)st.last_syscall
+        (unsigned long long)st.last_syscall,
+        (unsigned long long)st.known_syscalls,
+        (unsigned long long)st.unknown_syscalls
     );
 
-    LOGI("runNativeSmoke: ram=%s traps=%llu v0=0x%llx sys=%llu last=%llu",
+    LOGI("runNativeSmoke: ram=%s traps=%llu v0=0x%llx sys=%llu last=%llu k=%llu u=%llu",
          mem_status,
          (unsigned long long)st.unverified_traps,
          (unsigned long long)st.gpr[2],
          (unsigned long long)st.syscall_count,
-         (unsigned long long)st.last_syscall);
+         (unsigned long long)st.last_syscall,
+         (unsigned long long)st.known_syscalls,
+         (unsigned long long)st.unknown_syscalls);
 
     return (*env)->NewStringUTF(env, buf);
 }

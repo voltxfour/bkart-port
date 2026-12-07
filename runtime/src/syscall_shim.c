@@ -12,10 +12,18 @@ void r5900_handle_syscall(r5900_state_t *st, uint32_t code) {
     if (!st) {
         return;
     }
+    uint64_t sys_no = (code != 0u) ? (uint64_t)code : st->gpr[3];
     st->syscall_count += 1u;
-    if (code != 0u) {
-        st->last_syscall = (uint64_t)code;
-    } else {
-        st->last_syscall = st->gpr[3];
+    st->last_syscall = sys_no;
+
+    switch (sys_no) {
+        case 35u:
+        case 60u:
+        case 61u:
+            st->known_syscalls += 1u;
+            break;
+        default:
+            st->unknown_syscalls += 1u;
+            break;
     }
 }

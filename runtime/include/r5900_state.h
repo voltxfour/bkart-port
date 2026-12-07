@@ -14,6 +14,8 @@ typedef struct {
     uint64_t unverified_traps;
     uint64_t syscall_count;
     uint64_t last_syscall;
+    uint64_t known_syscalls;
+    uint64_t unknown_syscalls;
 } r5900_state_t;
 
 void r5900_state_reset(r5900_state_t *st, uint32_t entry_pc);
