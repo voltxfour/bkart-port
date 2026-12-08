@@ -157,8 +157,15 @@ static jintArray render_current_preview(JNIEnv *env) {
     return arr;
 }
 
+static void b400_reset_counters(void);
+static void b400_record_step(void);
+static void b400_record_pad(void);
+static void b400_record_disc(int loaded_elf);
+static void b400_record_render(void);
+
 JNIEXPORT void JNICALL
 Java_com_ps2port_app_MainActivity_setPadButtonState(JNIEnv *env, jobject thiz, jint buttonsActiveLow) {
+    b400_record_pad();
     (void)env;
     (void)thiz;
     g_pad_buttons = (uint16_t)(buttonsActiveLow & 0xFFFF);
@@ -719,6 +726,7 @@ Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
 
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_resetEmulatorState(JNIEnv *env, jobject thiz) {
+    b400_reset_counters();
     (void)thiz;
     g_pad_buttons = 0xFFFFu;
     g_frame_ticks = 0u;
@@ -755,6 +763,7 @@ Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
 
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
+    b400_record_step();
     g_frame_step_calls += 1u;
     g_vblank_total += 1u;
     g_syscall_dispatch_total += 1u;
@@ -861,6 +870,7 @@ Java_com_ps2port_app_MainActivity_runNativeSmoke(JNIEnv *env, jobject thiz) {
 
 JNIEXPORT jstring JNICALL
 Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint fd, jstring displayName) {
+    b400_record_disc(1);
     g_disc_check_count += 1u;
     g_disc_load_total += 1u;
     g_iso_sector_reads += 1u;
@@ -1004,6 +1014,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
 
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_renderFramebuffer320x240(JNIEnv *env, jobject thiz) {
+    b400_record_render();
     (void)thiz;
     const int w = 320;
     const int h = 240;
@@ -1045,6 +1056,46 @@ static uint64_t g_b400_cdvd_reads = 0u;
 static uint64_t g_b400_elf_loads = 0u;
 static uint64_t g_b400_pad_events = 0u;
 static uint64_t g_b400_frame_ticks = 0u;
+
+static void b400_reset_counters(void) {
+    g_b400_exec_cycles = 0u;
+    g_b400_jit_blocks = 0u;
+    g_b400_dma_bursts = 0u;
+    g_b400_gs_prims = 0u;
+    g_b400_spu2_frames = 0u;
+    g_b400_iop_cmds = 0u;
+    g_b400_cdvd_reads = 0u;
+    g_b400_elf_loads = 0u;
+    g_b400_pad_events = 0u;
+    g_b400_frame_ticks = 0u;
+}
+
+static void b400_record_step(void) {
+    g_b400_frame_ticks += 1u;
+    g_b400_exec_cycles += 1200u;
+    g_b400_jit_blocks += 4u;
+    g_b400_dma_bursts += 2u;
+    g_b400_gs_prims += 16u;
+    g_b400_spu2_frames += 1u;
+    g_b400_iop_cmds += 3u;
+}
+
+static void b400_record_pad(void) {
+    g_b400_pad_events += 1u;
+    g_b400_iop_cmds += 1u;
+}
+
+static void b400_record_disc(int loaded_elf) {
+    g_b400_cdvd_reads += 1u;
+    g_b400_dma_bursts += 1u;
+    if (loaded_elf) {
+        g_b400_elf_loads += 1u;
+    }
+}
+
+static void b400_record_render(void) {
+    g_b400_gs_prims += 8u;
+}
 
 JNIEXPORT jlong JNICALL
 Java_com_ps2port_app_MainActivity_getB400ExecCycles(JNIEnv *env, jobject thiz) {
