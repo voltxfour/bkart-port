@@ -206,6 +206,28 @@ Java_com_ps2port_app_MainActivity_getFrameStepCount(JNIEnv *env, jobject thiz) {
     return (jlong)g_frame_step_calls;
 }
 
+JNIEXPORT jint JNICALL
+Java_com_ps2port_app_MainActivity_getStateDigest(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    uint32_t h = 2166136261u;
+    uint64_t vals[5] = {
+        g_frame_ticks,
+        g_audio_samples,
+        (uint64_t)g_pad_buttons,
+        (uint64_t)g_sprite_x,
+        (uint64_t)g_sprite_y
+    };
+    for (size_t i = 0u; i < 5u; i++) {
+        uint64_t v = vals[i];
+        for (size_t b = 0u; b < 8u; b++) {
+            h ^= (uint8_t)((v >> (b * 8u)) & 0xFFu);
+            h *= 16777619u;
+        }
+    }
+    return (jint)h;
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
