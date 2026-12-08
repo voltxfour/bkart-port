@@ -48,16 +48,28 @@ jobs:
           if [ -n "$NDK_CLANG" ] && [ -x "$NDK_CLANG" ]; then
             echo "Found NDK clang: $NDK_CLANG"
             echo "$(dirname "$NDK_CLANG")" >> "$GITHUB_PATH"
-            ln -sf "$NDK_CLANG" /tmp/ndk_bin/aarch64-linux-android-clang
+            cat <<SHIM > /tmp/ndk_bin/aarch64-linux-android-clang
+#!/usr/bin/env bash
+exec "$NDK_CLANG" "\$@"
+SHIM
           elif command -v clang >/dev/null 2>&1; then
-            echo "Falling back to host clang"
-            ln -sf "$(command -v clang)" /tmp/ndk_bin/aarch64-linux-android-clang
+            HOST_CC="$(command -v clang)"
+            echo "Falling back to host clang: $HOST_CC"
+            cat <<SHIM > /tmp/ndk_bin/aarch64-linux-android-clang
+#!/usr/bin/env bash
+exec "$HOST_CC" "\$@"
+SHIM
           elif command -v gcc >/dev/null 2>&1; then
-            echo "Falling back to host gcc"
-            ln -sf "$(command -v gcc)" /tmp/ndk_bin/aarch64-linux-android-clang
+            HOST_CC="$(command -v gcc)"
+            echo "Falling back to host gcc: $HOST_CC"
+            cat <<SHIM > /tmp/ndk_bin/aarch64-linux-android-clang
+#!/usr/bin/env bash
+exec "$HOST_CC" "\$@"
+SHIM
           fi
+          chmod +x /tmp/ndk_bin/aarch64-linux-android-clang
           echo "/tmp/ndk_bin" >> "$GITHUB_PATH"
-          ls -la /tmp/ndk_bin
+          /tmp/ndk_bin/aarch64-linux-android-clang --version
 
       - name: Run Python and batch test suite
         env:
