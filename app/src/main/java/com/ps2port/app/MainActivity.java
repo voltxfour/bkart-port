@@ -155,7 +155,8 @@ public class MainActivity extends Activity {
             if (statusView != null) {
                 statusView.append("\nBatch9 PAD: X ditekan (0xbfff)");
             }
-        });
+                    syncFbUi.run();
+});
         panel.addView(btnPressX);
 
         Button btnRelease = new Button(this);
@@ -172,7 +173,8 @@ public class MainActivity extends Activity {
             if (statusView != null) {
                 statusView.append("\nBatch9 PAD: dilepas (0xffff)");
             }
-        });
+                    syncFbUi.run();
+});
         panel.addView(btnRelease);
         targetParent.addView(panel);
     }
@@ -345,7 +347,8 @@ public class MainActivity extends Activity {
                 preview.setImageBitmap(bmp);
             }
             padInfo.setText(formatTelemetry("Kanan (0xffdf)"));
-        });
+                    syncFbUi.run();
+});
         root.addView(btnRight);
 
         Button btnStep = new Button(this);
@@ -358,7 +361,8 @@ public class MainActivity extends Activity {
                 preview.setImageBitmap(bmp);
             }
             padInfo.setText(formatTelemetry("step +1"));
-        });
+                    syncFbUi.run();
+});
         root.addView(btnStep);
 
         Button btnLeft = new Button(this);
@@ -372,7 +376,8 @@ public class MainActivity extends Activity {
                 preview.setImageBitmap(bmp);
             }
             padInfo.setText(formatTelemetry("Kiri (0xff7f)"));
-        });
+                    syncFbUi.run();
+});
         root.addView(btnLeft);
 
         Button btnUp = new Button(this);
@@ -386,7 +391,8 @@ public class MainActivity extends Activity {
                 preview.setImageBitmap(bmp);
             }
             padInfo.setText(formatTelemetry("Atas (0xffef)"));
-        });
+                    syncFbUi.run();
+});
         root.addView(btnUp);
 
         Button btnDown = new Button(this);
@@ -400,7 +406,8 @@ public class MainActivity extends Activity {
                 preview.setImageBitmap(bmp);
             }
             padInfo.setText(formatTelemetry("Bawah (0xffbf)"));
-        });
+                    syncFbUi.run();
+});
         root.addView(btnDown);
 
         final Handler autoHandler = new Handler(Looper.getMainLooper());
@@ -447,7 +454,8 @@ public class MainActivity extends Activity {
             btnAuto.setText("Auto-Step Frame: OFF");
             autoHandler.removeCallbacks(autoTick);
             padInfo.setText(formatTelemetry("RESET (0xffff)"));
-        });
+                    syncFbUi.run();
+});
         root.addView(btnReset);
 
         stopAutoStepCallback = () -> {
@@ -462,6 +470,7 @@ public class MainActivity extends Activity {
         fbPreviewView.setImageBitmap(fbBitmap);
         fbPreviewView.setAdjustViewBounds(true);
         root.addView(fbPreviewView);
+        final Runnable syncFbUi = () -> refreshFramebufferNow(fbPreviewView, fbBitmap, telemetryView);
         /* batch9 hook */
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -522,5 +531,16 @@ public class MainActivity extends Activity {
             stopAutoStepCallback.run();
         }
         super.onDestroy();
+    }
+
+    private void refreshFramebufferNow(ImageView fbPreviewView, Bitmap fbBitmap, TextView telemetryView) {
+        int[] px320 = renderFramebuffer320x240();
+        if (px320 != null && px320.length == 320 * 240) {
+            fbBitmap.setPixels(px320, 0, 320, 0, 0, 320, 240);
+            fbPreviewView.invalidate();
+        }
+        if (telemetryView != null) {
+            telemetryView.setText(getTelemetrySnapshot());
+        }
     }
 }
