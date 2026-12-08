@@ -6,6 +6,7 @@
 
 #include "cdvd_io.h"
 #include "ee_memory.h"
+#include "elf_loader.h"
 #include "r5900_state.h"
 #include "syscall_shim.h"
 
@@ -117,7 +118,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;
-    char out[512];
+    char out[576];
 
     if (cdvd_open_fd(&disc, (int)fd) != 0) {
         snprintf(out, sizeof(out), "Disc: %s\nStatus: GAGAL membuka file descriptor", name_c ? name_c : "disc");
@@ -130,13 +131,23 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     char elf_name[64] = {0};
     uint32_t elf_lsn = 0u, elf_sz = 0u;
     int cnf_ok = (cdvd_read_file(&disc, "SYSTEM.CNF", cnf_buf, sizeof(cnf_buf) - 1u, &cnf_sz) == 0);
-    int elf_ok = 0;
+    int elf_found = 0;
+    int elf_loaded = 0;
+    elf_load_info_t load_info;
+    memset(&load_info, 0, sizeof(load_info));
 
     if (cnf_ok) {
         cnf_buf[cnf_sz] = '\0';
         parse_boot_elf_name((const char *)cnf_buf, elf_name, sizeof(elf_name));
         if (elf_name[0] != '\0') {
-            elf_ok = (cdvd_find_root_entry(&disc, elf_name, &elf_lsn, &elf_sz) == 0);
+            elf_found = (cdvd_find_root_entry(&disc, elf_name, &elf_lsn, &elf_sz) == 0);
+            if (elf_found) {
+                ee_mem_t mem;
+                if (ee_mem_init(&mem, PS2_RAM_SIZE) == 0) {
+                    elf_loaded = (elf_load_from_disc(&disc, elf_name, &mem, &load_info) == 0);
+                    ee_mem_free(&mem);
+                }
+            }
         }
     }
 
@@ -146,16 +157,22 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         "Disc: %s\n"
         "Ukuran: %u MB | Sektor: %uB (%u sektor)\n"
         "SYSTEM.CNF: %s\n"
-        "Boot ELF: %s (%s, %u KB @ LSN %u)",
+        "Boot ELF: %s (%s, %u KB @ LSN %u)\n"
+        "ELF Load: %s (entry=0x%x, seg=%u/%u, %u KB)",
         name_c ? name_c : "disc",
         (unsigned)(disc.file_size / (1024u * 1024u)),
         (unsigned)disc.raw_sector_size,
         (unsigned)disc.sector_count,
         cnf_ok ? "OK" : "TIDAK DITEMUKAN",
         elf_name[0] ? elf_name : "-",
-        elf_ok ? "TERBACA" : "BELUM ADA",
+        elf_found ? "TERBACA" : "BELUM ADA",
         (unsigned)(elf_sz / 1024u),
-        (unsigned)elf_lsn
+        (unsigned)elf_lsn,
+        elf_loaded ? "OK" : "GAGAL",
+        (unsigned)load_info.entry_addr,
+        (unsigned)load_info.loaded_segments,
+        (unsigned)load_info.program_headers,
+        (unsigned)(load_info.total_loaded_bytes / 1024u)
     );
 
     LOGI("inspectDiscFd: %s", out);

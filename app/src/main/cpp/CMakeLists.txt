@@ -14,6 +14,7 @@ add_library(ps2_r5900 SHARED
     "${RUNTIME_DIR}/src/syscall_shim.c"
     "${RUNTIME_DIR}/src/recompiled_blocks.c"
     "${RUNTIME_DIR}/src/cdvd_io.c"
+    "${RUNTIME_DIR}/src/elf_loader.c"
 )
 
 target_include_directories(ps2_r5900 PRIVATE
