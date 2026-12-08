@@ -40,28 +40,21 @@ jobs:
               "cmake;3.22.1"
           fi
 
-      - name: Configure NDK toolchain in PATH
+      - name: Configure host compiler shim for ctypes tests
         run: |
           set -e
           mkdir -p /tmp/ndk_bin
-          NDK_CLANG="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" -name 'aarch64-linux-android*-clang' 2>/dev/null | sort -V | tail -n 1 || true)"
-          CC_TARGET=""
-          if [ -n "$NDK_CLANG" ] && [ -x "$NDK_CLANG" ]; then
-            echo "Found NDK clang: $NDK_CLANG"
-            echo "$(dirname "$NDK_CLANG")" >> "$GITHUB_PATH"
-            CC_TARGET="$NDK_CLANG"
+          HOST_CC=""
+          if command -v gcc >/dev/null 2>&1; then
+            HOST_CC="$(command -v gcc)"
           elif command -v clang >/dev/null 2>&1; then
-            CC_TARGET="$(command -v clang)"
-            echo "Falling back to host clang: $CC_TARGET"
-          elif command -v gcc >/dev/null 2>&1; then
-            CC_TARGET="$(command -v gcc)"
-            echo "Falling back to host gcc: $CC_TARGET"
+            HOST_CC="$(command -v clang)"
           fi
-          if [ -n "$CC_TARGET" ]; then
-            printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$CC_TARGET" > /tmp/ndk_bin/aarch64-linux-android-clang
+          echo "Using host compiler for ctypes tests: ${HOST_CC:-none}"
+          if [ -n "$HOST_CC" ]; then
+            printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$HOST_CC" > /tmp/ndk_bin/aarch64-linux-android-clang
             chmod +x /tmp/ndk_bin/aarch64-linux-android-clang
           fi
-          echo "/tmp/ndk_bin" >> "$GITHUB_PATH"
           /tmp/ndk_bin/aarch64-linux-android-clang --version
 
       - name: Run Python and batch test suite
