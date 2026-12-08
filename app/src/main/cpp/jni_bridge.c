@@ -8,6 +8,7 @@
 #include "ee_memory.h"
 #include "elf_loader.h"
 #include "gs_fb.h"
+#include "gs_pipeline.h"
 #include "iop_rpc.h"
 #include "r5900_state.h"
 #include "recomp_exec.h"
@@ -121,7 +122,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;
-    char out[820];
+    char out[900];
 
     if (cdvd_open_fd(&disc, (int)fd) != 0) {
         snprintf(out, sizeof(out), "Disc: %s\nStatus: GAGAL membuka file descriptor", name_c ? name_c : "disc");
@@ -146,6 +147,8 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     iop_rpc_reset(&rpc);
     gs_fb_t fb;
     int fb_ok = (gs_fb_init(&fb, 320u, 240u) == 0);
+    gs_pipeline_state_t pipe;
+    gs_pipeline_reset(&pipe);
     int exec_ok = 0;
 
     if (cnf_ok) {
@@ -165,8 +168,10 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                         uint32_t cdvd_val = 0u;
                         iop_rpc_dispatch(&rpc, 0x80000592u, NULL, 0u, &cdvd_val, sizeof(cdvd_val));
                         if (fb_ok) {
-                            gs_fb_clear(&fb, 0xFF101820u);
-                            gs_fb_fill_rect(&fb, 32u, 32u, 64u, 64u, 0xFFE04040u);
+                            gs_cmd_t c_clear = {GS_CMD_CLEAR, 0u, 0u, 320u, 240u, 0xFF101820u};
+                            gs_cmd_t c_sprite = {GS_CMD_SPRITE, 32u, 32u, 64u, 64u, 0xFFE04040u};
+                            gs_pipeline_submit(&pipe, &fb, &c_clear);
+                            gs_pipeline_submit(&pipe, &fb, &c_sprite);
                         }
                     }
                     ee_mem_free(&mem);
@@ -185,7 +190,8 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         "ELF Load: %s (entry=0x%x, seg=%u/%u, %u KB)\n"
         "Batch4 Run: %s (steps=%u, pc=0x%x, sys=%llu, last=%llu)\n"
         "Batch5 RPC: calls=%llu (cdvd=%llu, pad=%llu, btn=0x%x)\n"
-        "Batch6 FB: %s (%ux%u, frames=%llu)",
+        "Batch6 FB: %s (%ux%u, frames=%llu)\n"
+        "Batch7 GS: pkts=%llu (draws=%llu, prims=%llu)",
         name_c ? name_c : "disc",
         (unsigned)(disc.file_size / (1024u * 1024u)),
         (unsigned)disc.raw_sector_size,
@@ -213,7 +219,10 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         fb_ok ? "OK" : "SKIP",
         (unsigned)fb.width,
         (unsigned)fb.height,
-        (unsigned long long)fb.frames_drawn
+        (unsigned long long)fb.frames_drawn,
+        (unsigned long long)pipe.packets_processed,
+        (unsigned long long)pipe.draw_calls,
+        (unsigned long long)pipe.primitives_drawn
     );
 
     gs_fb_free(&fb);
