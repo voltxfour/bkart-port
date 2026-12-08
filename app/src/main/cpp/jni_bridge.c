@@ -29,6 +29,7 @@ static char g_last_disc_summary[96] = "disc=none";
 static char g_last_exec_summary[96] = "exec=idle";
 static uint64_t g_reset_count = 0u;
 static uint64_t g_autostep_ticks = 0u;
+static uint64_t g_pad_press_count = 0u;
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -111,6 +112,7 @@ Java_com_ps2port_app_MainActivity_setPadButtonState(JNIEnv *env, jobject thiz, j
     (void)env;
     (void)thiz;
     g_pad_buttons = (uint16_t)(buttonsActiveLow & 0xFFFF);
+    g_pad_press_count += 1u;
 }
 
 JNIEXPORT jlong JNICALL
@@ -179,6 +181,13 @@ Java_com_ps2port_app_MainActivity_recordAutoStepTick(JNIEnv *env, jobject thiz) 
     (void)env;
     (void)thiz;
     g_autostep_ticks += 1u;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getPadPressCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_pad_press_count;
 }
 
 JNIEXPORT jintArray JNICALL

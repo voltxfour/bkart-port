@@ -38,7 +38,8 @@ public class MainActivity extends Activity {
         String eSum = getExecSummary();
         long rstC = getResetCount();
         long autoC = getAutoStepCount();
-        return "Batch22 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " | " + dSum + " | " + eSum;
+        long padC = getPadPressCount();
+        return "Batch23 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " | " + dSum + " | " + eSum;
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -147,6 +148,7 @@ public class MainActivity extends Activity {
     public native long getResetCount();
     public native long getAutoStepCount();
     public native void recordAutoStepTick();
+    public native long getPadPressCount();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 
