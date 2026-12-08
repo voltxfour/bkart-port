@@ -22,6 +22,11 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.widget.FrameLayout;
 import android.graphics.Color;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.os.Environment;
+import android.provider.MediaStore;
+import java.io.OutputStream;
 import android.os.Bundle;
 import android.widget.ScrollView;
 import android.os.Handler;
@@ -663,115 +668,60 @@ private TextView activeTelemetryView;
     }
 
     private String saveApkLogToFile() {
+        // Simpan Log APK
         try {
-            File logDir = new File("/sdcard/ps2port");
-            if (!logDir.exists() && !logDir.mkdirs()) {
-                File baseDir = getExternalFilesDir(null);
-                if (baseDir == null) {
-                    baseDir = getFilesDir();
-                }
-                logDir = new File(baseDir, "logs");
-                if (!logDir.exists() && !logDir.mkdirs()) {
-                    return "LOG_ERR_DIR";
-                }
-            }
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-            File outFile = new File(logDir, "ps2_port_log_" + stamp + ".txt");
+            String fileName = "ps2_port_log_" + stamp + ".txt";
             String payload = apkLogBuffer.length() > 0 ? apkLogBuffer.toString() : buildJalurBTelemetryLine();
-            try (FileOutputStream fos = new FileOutputStream(outFile);
-                 OutputStreamWriter osw = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
-                osw.write(payload);
-                osw.flush();
+            byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    ContentResolver resolver = getContentResolver();
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ps2port");
+                    Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri != null) {
+                        try (OutputStream os = resolver.openOutputStream(uri)) {
+                            if (os != null) {
+                                os.write(bytes);
+                                os.flush();
+                                return "LOG_SAVED:Download/ps2port/" + fileName;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
             }
-            lastSavedLogPath = outFile.getAbsolutePath();
-            return "LOG_SAVED:" + lastSavedLogPath;
+
+            File sdDir = new File("/sdcard/ps2port");
+            if (sdDir.exists() || sdDir.mkdirs()) {
+                File outFile = new File(sdDir, fileName);
+                try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                    fos.write(bytes);
+                    fos.flush();
+                    return "LOG_SAVED:" + outFile.getAbsolutePath();
+                } catch (Throwable ignored) {}
+            }
+
+            File baseDir = getExternalFilesDir(null);
+            if (baseDir == null) {
+                baseDir = getFilesDir();
+            }
+            File fallbackDir = new File(baseDir, "logs");
+            if (!fallbackDir.exists() && !fallbackDir.mkdirs()) {
+                return "LOG_ERR_DIR";
+            }
+            File outFile = new File(fallbackDir, fileName);
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                fos.write(bytes);
+                fos.flush();
+                return "LOG_SAVED:" + outFile.getAbsolutePath();
+            }
         } catch (Throwable t) {
             return "LOG_ERR:" + t.getMessage();
         }
     }
 
-        @Override
-    protected void onResume() {
-        super.onResume();
-        attachSaveLogButtonIfPossible();
-    }
 
-private void attachSaveLogButtonIfPossible() {
-        try {
-            ViewGroup root = findViewById(android.R.id.content);
-            if (root == null) return;
-
-            View existing = root.findViewWithTag("BTN_SAVE_APK_LOG");
-            if (existing != null) {
-                existing.setVisibility(View.VISIBLE);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    existing.setTranslationZ(999f);
-                }
-                existing.bringToFront();
-                return;
-            }
-
-            Button saveBtn = new Button(this);
-            saveBtn.setTag("BTN_SAVE_APK_LOG");
-            saveBtn.setText("Simpan Log APK");
-            saveBtn.setAllCaps(false);
-            saveBtn.setTextColor(Color.WHITE);
-            saveBtn.setBackgroundColor(Color.parseColor("#1E6EEB"));
-            saveBtn.setPadding(28, 16, 28, 16);
-            saveBtn.setVisibility(View.VISIBLE);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                saveBtn.setTranslationZ(999f);
-                saveBtn.setElevation(24f);
-            }
-
-            saveBtn.setOnClickListener(v -> {
-                ensureStoragePermissionIfNeeded();
-                String res = saveApkLogToFile();
-                lastSavedLogPath = res;
-                appendApkLogEntry("SAVE_LOG", res);
-                try {
-                    Toast.makeText(MainActivity.this, res, Toast.LENGTH_LONG).show();
-                } catch (Throwable ignored) {}
-                refreshFramebufferNow(activeFbView, activeFbBitmap, activeTelemetryView);
-            });
-
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            lp.gravity = Gravity.TOP | Gravity.END;
-            lp.topMargin = 32;
-            lp.rightMargin = 24;
-            saveBtn.setLayoutParams(lp);
-            root.addView(saveBtn);
-            saveBtn.bringToFront();
-        } catch (Throwable ignored) {}
-    }
-
-    private String buildJalurBTelemetryLine() {
-        String r59 = "";
-        String b600 = "";
-        String jc = "";
-        try { r59 = getR5900ExecState(); } catch (Throwable ignored) {}
-        try { b600 = getDiagnosticsBundle600(); } catch (Throwable ignored) {}
-        try { jc = getJalurCStatus(); } catch (Throwable ignored) {}
-        String logInfo = lastSavedLogPath.isEmpty() ? "" : ("\nSAVED=" + lastSavedLogPath + " (" + apkLogBuffer.length() + "B)");
-        return (r59 + "\n" + b600 + "\n" + jc + logInfo).trim();
-    }
-
-    private void refreshFramebufferNow(ImageView fbPreviewView, Bitmap fbBitmap, TextView telemetryView) {
-        if (fbPreviewView != null) this.activeFbView = fbPreviewView;
-        if (fbBitmap != null) this.activeFbBitmap = fbBitmap;
-        if (telemetryView != null) this.activeTelemetryView = telemetryView;
-        flushSpu2AudioToTrack();
-        render320x240ToMainRenderer(fbPreviewView, fbBitmap);
-        int[] px320 = renderFramebuffer320x240();
-        if (px320 != null && px320.length == 320 * 240) {
-            fbBitmap.setPixels(px320, 0, 320, 0, 0, 320, 240);
-            fbPreviewView.invalidate();
-        }
-        if (telemetryView != null) {
-            telemetryView.setText(formatTelemetry("fb-sync") + "\n" + buildJalurBTelemetryLine());
-        }
-    }
-}
