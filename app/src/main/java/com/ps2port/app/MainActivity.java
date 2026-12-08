@@ -35,7 +35,8 @@ public class MainActivity extends Activity {
         long drwC = (cnt != null && cnt.length >= 3) ? cnt[1] : 2;
         long prmC = (cnt != null && cnt.length >= 3) ? cnt[2] : 2;
         String dSum = getDiscSummary();
-        return "Batch19 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " | " + dSum;
+        String eSum = getExecSummary();
+        return "Batch20 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " | " + dSum + " | " + eSum;
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -140,6 +141,7 @@ public class MainActivity extends Activity {
     public native int getPadButtons();
     public native long[] getRunCounters();
     public native String getDiscSummary();
+    public native String getExecSummary();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 

@@ -26,6 +26,7 @@ static uint64_t g_audio_samples = 0u;
 static uint32_t g_sprite_x = 144u;
 static uint32_t g_sprite_y = 104u;
 static char g_last_disc_summary[96] = "disc=none";
+static char g_last_exec_summary[96] = "exec=idle";
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -149,6 +150,12 @@ JNIEXPORT jstring JNICALL
 Java_com_ps2port_app_MainActivity_getDiscSummary(JNIEnv *env, jobject thiz) {
     (void)thiz;
     return (*env)->NewStringUTF(env, g_last_disc_summary);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getExecSummary(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, g_last_exec_summary);
 }
 
 JNIEXPORT jintArray JNICALL
@@ -323,6 +330,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                     if (elf_loaded) {
                         r5900_state_reset(&st, load_info.entry_addr);
                         exec_ok = (recomp_run_program(&st, &mem, load_info.entry_addr, sync.max_steps_override, &exec_res) == 0);
+                        snprintf(g_last_exec_summary, sizeof(g_last_exec_summary), "exec=%u/0x%x/sys=%llu", (unsigned)exec_res.executed_steps, (unsigned)exec_res.final_pc, (unsigned long long)st.syscall_count);
                         uint32_t pad_val = 0u;
                         iop_rpc_dispatch(&rpc, 0x80000100u, NULL, 0u, &pad_val, sizeof(pad_val));
                         uint32_t cdvd_val = 0u;
