@@ -119,7 +119,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;
-    char out[640];
+    char out[680];
 
     if (cdvd_open_fd(&disc, (int)fd) != 0) {
         snprintf(out, sizeof(out), "Disc: %s\nStatus: GAGAL membuka file descriptor", name_c ? name_c : "disc");
@@ -153,7 +153,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                     elf_loaded = (elf_load_from_disc(&disc, elf_name, &mem, &load_info) == 0);
                     if (elf_loaded) {
                         r5900_state_reset(&st, load_info.entry_addr);
-                        exec_ok = (recomp_exec_from_entry(&st, &mem, load_info.entry_addr, &exec_res) == 0);
+                        exec_ok = (recomp_run_program(&st, &mem, load_info.entry_addr, 256u, &exec_res) == 0);
                     }
                     ee_mem_free(&mem);
                 }
@@ -169,7 +169,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         "SYSTEM.CNF: %s\n"
         "Boot ELF: %s (%s, %u KB @ LSN %u)\n"
         "ELF Load: %s (entry=0x%x, seg=%u/%u, %u KB)\n"
-        "Batch2 Exec: %s (blk=%u, sys=%llu, k=%llu/u=%llu)",
+        "Batch4 Run: %s (steps=%u, pc=0x%x, sys=%llu, last=%llu)",
         name_c ? name_c : "disc",
         (unsigned)(disc.file_size / (1024u * 1024u)),
         (unsigned)disc.raw_sector_size,
@@ -185,10 +185,10 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         (unsigned)load_info.program_headers,
         (unsigned)(load_info.total_loaded_bytes / 1024u),
         exec_ok ? "OK" : "SKIP",
-        (unsigned)exec_res.executed_blocks,
+        (unsigned)exec_res.executed_steps,
+        (unsigned)exec_res.final_pc,
         (unsigned long long)st.syscall_count,
-        (unsigned long long)st.known_syscalls,
-        (unsigned long long)st.unknown_syscalls
+        (unsigned long long)st.last_syscall
     );
 
     LOGI("inspectDiscFd: %s", out);
