@@ -723,5 +723,4 @@ private TextView activeTelemetryView;
             return "LOG_ERR:" + t.getMessage();
         }
     }
-
-
+}
