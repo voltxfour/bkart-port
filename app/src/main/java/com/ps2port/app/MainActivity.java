@@ -625,6 +625,10 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    private ImageView activeFbView;
+private Bitmap activeFbBitmap;
+private TextView activeTelemetryView;
+
     private final StringBuilder apkLogBuffer = new StringBuilder();
     private String lastSavedLogPath = "";
 
@@ -679,7 +683,7 @@ public class MainActivity extends Activity {
                     saveBtn.setOnClickListener(v -> {
                         String res = saveApkLogToFile();
                         appendApkLogEntry("SAVE_LOG", res);
-                        refreshFramebufferNow(fbPreviewView, fbBitmap, telemetryView);
+                        refreshFramebufferNow(activeFbView, activeFbBitmap, activeTelemetryView);
                     });
                     container.addView(saveBtn);
                 }
@@ -700,6 +704,9 @@ public class MainActivity extends Activity {
     }
 
     private void refreshFramebufferNow(ImageView fbPreviewView, Bitmap fbBitmap, TextView telemetryView) {
+        if (fbPreviewView != null) this.activeFbView = fbPreviewView;
+        if (fbBitmap != null) this.activeFbBitmap = fbBitmap;
+        if (telemetryView != null) this.activeTelemetryView = telemetryView;
         flushSpu2AudioToTrack();
         render320x240ToMainRenderer(fbPreviewView, fbBitmap);
         int[] px320 = renderFramebuffer320x240();
