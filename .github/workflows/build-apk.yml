@@ -20,17 +20,34 @@ jobs:
 
       - name: Install Android SDK, NDK, and CMake
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;26.1.10909125" \
-            "cmake;3.22.1"
+          set -e
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_HOME/cmdline-tools" || true
+          SDKMANAGER=""
+          for p in \
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "$ANDROID_HOME/cmdline-tools/bin/sdkmanager" \
+            "$(command -v sdkmanager 2>/dev/null || true)"; do
+            if [ -n "$p" ] && [ -x "$p" ]; then
+              SDKMANAGER="$p"
+              break
+            fi
+          done
+          echo "Using sdkmanager: ${SDKMANAGER:-none}"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" \
+              "platforms;android-34" \
+              "build-tools;34.0.0" \
+              "ndk;26.1.10909125" \
+              "cmake;3.22.1"
+          fi
 
       - name: Run Python and batch test suite
         env:
           TMPDIR: /tmp
         run: |
+          set -e
           for t in $(ls -1 tests/test_batch*.py | sort -V | tac); do
             python3 -B -I "$t"
           done
@@ -43,10 +60,17 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          set -e
+          echo "Checking gradle binaries..."
+          ls -la gradle/wrapper || true
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug --stacktrace
+          elif command -v gradle >/dev/null 2>&1; then
+            gradle assembleDebug --stacktrace
           else
+            echo "Gradle not found on runner, installing gradle via apt..."
+            sudo apt-get update && sudo apt-get install -y gradle
             gradle assembleDebug --stacktrace
           fi
 
