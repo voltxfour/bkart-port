@@ -123,6 +123,13 @@ Java_com_ps2port_app_MainActivity_getAudioSamples(JNIEnv *env, jobject thiz) {
     return (jlong)g_audio_samples;
 }
 
+JNIEXPORT jint JNICALL
+Java_com_ps2port_app_MainActivity_getPadButtons(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jint)g_pad_buttons;
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;

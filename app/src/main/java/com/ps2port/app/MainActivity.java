@@ -29,7 +29,8 @@ public class MainActivity extends Activity {
         int sy = (xy != null && xy.length >= 2) ? xy[1] : 104;
         long tk = getFrameTick();
         long snd = getAudioSamples();
-        return "Batch16 " + label + " | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ")";
+        String btnHex = String.format("0x%04x", getPadButtons() & 0xFFFF);
+        return "Batch17 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ")";
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -131,6 +132,7 @@ public class MainActivity extends Activity {
     public native int[] stepEmulatorFrame();
     public native long getFrameTick();
     public native long getAudioSamples();
+    public native int getPadButtons();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 
