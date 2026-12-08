@@ -21,6 +21,10 @@
 extern void recompiled_0x0010011c(r5900_state_t *st, uint8_t *ram);
 
 static uint16_t g_pad_buttons = 0xFFFFu;
+static uint64_t g_frame_ticks = 0u;
+static uint64_t g_audio_samples = 0u;
+static uint32_t g_sprite_x = 144u;
+static uint32_t g_sprite_y = 104u;
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -71,16 +75,7 @@ static const char *probe_iso_status(char *out, size_t cap) {
     return out;
 }
 
-JNIEXPORT void JNICALL
-Java_com_ps2port_app_MainActivity_setPadButtonState(JNIEnv *env, jobject thiz, jint buttonsActiveLow) {
-    (void)env;
-    (void)thiz;
-    g_pad_buttons = (uint16_t)(buttonsActiveLow & 0xFFFF);
-}
-
-JNIEXPORT jintArray JNICALL
-Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
-    (void)thiz;
+static jintArray render_current_preview(JNIEnv *env) {
     const uint32_t w = 320u;
     const uint32_t h = 240u;
     gs_fb_t fb;
@@ -92,8 +87,8 @@ Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
 
     uint32_t sprite_color = ((g_pad_buttons & 0x4000u) == 0u) ? 0xFF40E060u : 0xFFE04040u;
     gs_cmd_t c_clear = {GS_CMD_CLEAR, 0u, 0u, w, h, 0xFF101820u};
-    gs_cmd_t c_arena = {GS_CMD_SPRITE, 24u, 24u, 272u, 192u, 0xFF1E2D3D};
-    gs_cmd_t c_player = {GS_CMD_SPRITE, 144u, 104u, 32u, 32u, sprite_color};
+    gs_cmd_t c_arena = {GS_CMD_SPRITE, 24u, 24u, 272u, 192u, 0xFF1E2D3Du};
+    gs_cmd_t c_player = {GS_CMD_SPRITE, g_sprite_x, g_sprite_y, 32u, 32u, sprite_color};
     gs_pipeline_submit(&pipe, &fb, &c_clear);
     gs_pipeline_submit(&pipe, &fb, &c_arena);
     gs_pipeline_submit(&pipe, &fb, &c_player);
@@ -105,6 +100,41 @@ Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
     }
     gs_fb_free(&fb);
     return arr;
+}
+
+JNIEXPORT void JNICALL
+Java_com_ps2port_app_MainActivity_setPadButtonState(JNIEnv *env, jobject thiz, jint buttonsActiveLow) {
+    (void)env;
+    (void)thiz;
+    g_pad_buttons = (uint16_t)(buttonsActiveLow & 0xFFFF);
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    return render_current_preview(env);
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    spu2_sync_state_t sync;
+    spu2_sync_reset(&sync, 60u, 48000u);
+    sync.frame_ticks = g_frame_ticks;
+    sync.audio_samples_queued = g_audio_samples;
+    spu2_sync_step_frame(&sync);
+    g_frame_ticks = sync.frame_ticks;
+    g_audio_samples = sync.audio_samples_queued;
+
+    /* Bit 5 (0x0020): D-Pad Right aktif-low */
+    if ((g_pad_buttons & 0x0020u) == 0u) {
+        if (g_sprite_x + 40u < 296u) {
+            g_sprite_x += 8u;
+        } else {
+            g_sprite_x = 32u;
+        }
+    }
+    return render_current_preview(env);
 }
 
 JNIEXPORT jstring JNICALL
@@ -191,6 +221,8 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     gs_pipeline_reset(&pipe);
     spu2_sync_state_t sync;
     spu2_sync_reset(&sync, 60u, 48000u);
+    sync.frame_ticks = g_frame_ticks;
+    sync.audio_samples_queued = g_audio_samples;
     int exec_ok = 0;
 
     if (cnf_ok) {
@@ -212,10 +244,12 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                         iop_rpc_dispatch(&rpc, 0x80000592u, NULL, 0u, &cdvd_val, sizeof(cdvd_val));
                         if (fb_ok) {
                             gs_cmd_t c_clear = {GS_CMD_CLEAR, 0u, 0u, 320u, 240u, 0xFF101820u};
-                            gs_cmd_t c_sprite = {GS_CMD_SPRITE, 32u, 32u, 64u, 64u, 0xFFE04040u};
+                            gs_cmd_t c_sprite = {GS_CMD_SPRITE, g_sprite_x, g_sprite_y, 32u, 32u, 0xFFE04040u};
                             gs_pipeline_submit(&pipe, &fb, &c_clear);
                             gs_pipeline_submit(&pipe, &fb, &c_sprite);
                             spu2_sync_step_frame(&sync);
+                            g_frame_ticks = sync.frame_ticks;
+                            g_audio_samples = sync.audio_samples_queued;
                         }
                     }
                     ee_mem_free(&mem);

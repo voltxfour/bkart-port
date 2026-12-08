@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     public native String inspectDiscFd(int fd, String displayName);
     public native void setPadButtonState(int buttonsActiveLow);
     public native int[] renderPreviewArgb();
+    public native int[] stepEmulatorFrame();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -189,6 +190,33 @@ public class MainActivity extends Activity {
             padInfo.setText("Batch9 Pad & Preview: dilepas (0xffff)");
         });
         root.addView(btnRelease);
+
+        Button btnRight = new Button(this);
+        btnRight.setText("Arah Kanan (Pad)");
+        btnRight.setOnClickListener(v -> {
+            setPadButtonState(0xFFDF);
+            int[] updated = stepEmulatorFrame();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            padInfo.setText("Batch10 Pad & Loop: Kanan (btn=0xffdf)");
+        });
+        root.addView(btnRight);
+
+        Button btnStep = new Button(this);
+        btnStep.setText("Step Frame (+1)");
+        btnStep.setOnClickListener(v -> {
+            int[] updated = stepEmulatorFrame();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            padInfo.setText("Batch10 Pad & Loop: frame stepped");
+        });
+        root.addView(btnStep);
 
         root.addView(discView);
         /* batch9 hook */
