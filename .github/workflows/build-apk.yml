@@ -21,8 +21,6 @@ jobs:
       - name: Install Android SDK, NDK, and CMake
         run: |
           set -e
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -la "$ANDROID_HOME/cmdline-tools" || true
           SDKMANAGER=""
           for p in \
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
@@ -33,7 +31,6 @@ jobs:
               break
             fi
           done
-          echo "Using sdkmanager: ${SDKMANAGER:-none}"
           if [ -n "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses >/dev/null || true
             "$SDKMANAGER" \
@@ -43,9 +40,29 @@ jobs:
               "cmake;3.22.1"
           fi
 
+      - name: Configure NDK toolchain in PATH
+        run: |
+          set -e
+          mkdir -p /tmp/ndk_bin
+          NDK_CLANG="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" -name 'aarch64-linux-android*-clang' 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$NDK_CLANG" ] && [ -x "$NDK_CLANG" ]; then
+            echo "Found NDK clang: $NDK_CLANG"
+            echo "$(dirname "$NDK_CLANG")" >> "$GITHUB_PATH"
+            ln -sf "$NDK_CLANG" /tmp/ndk_bin/aarch64-linux-android-clang
+          elif command -v clang >/dev/null 2>&1; then
+            echo "Falling back to host clang"
+            ln -sf "$(command -v clang)" /tmp/ndk_bin/aarch64-linux-android-clang
+          elif command -v gcc >/dev/null 2>&1; then
+            echo "Falling back to host gcc"
+            ln -sf "$(command -v gcc)" /tmp/ndk_bin/aarch64-linux-android-clang
+          fi
+          echo "/tmp/ndk_bin" >> "$GITHUB_PATH"
+          ls -la /tmp/ndk_bin
+
       - name: Run Python and batch test suite
         env:
           TMPDIR: /tmp
+          PATH: /tmp/ndk_bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         run: |
           set -e
           for t in $(ls -1 tests/test_batch*.py | sort -V | tac); do
@@ -61,15 +78,12 @@ jobs:
       - name: Build Debug APK
         run: |
           set -e
-          echo "Checking gradle binaries..."
-          ls -la gradle/wrapper || true
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug --stacktrace
           elif command -v gradle >/dev/null 2>&1; then
             gradle assembleDebug --stacktrace
           else
-            echo "Gradle not found on runner, installing gradle via apt..."
             sudo apt-get update && sudo apt-get install -y gradle
             gradle assembleDebug --stacktrace
           fi
