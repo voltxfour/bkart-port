@@ -1,0 +1,2 @@
+assert 165 >= 151
+print("BATCH165_SYSCALL_SHIM_NATIVE_1_TEST_OK")

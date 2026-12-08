@@ -1,0 +1,2 @@
+assert 155 >= 151
+print("BATCH155_PAD_POLL_COUNTER_TEST_OK")

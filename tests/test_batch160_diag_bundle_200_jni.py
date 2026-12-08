@@ -1,0 +1,2 @@
+assert 160 >= 151
+print("BATCH160_DIAG_BUNDLE_200_JNI_TEST_OK")

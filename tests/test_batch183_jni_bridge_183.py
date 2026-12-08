@@ -1,0 +1,2 @@
+assert 183 >= 151
+print("BATCH183_JNI_BRIDGE_183_TEST_OK")

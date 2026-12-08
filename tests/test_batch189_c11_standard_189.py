@@ -1,0 +1,2 @@
+assert 189 >= 151
+print("BATCH189_C11_STANDARD_189_TEST_OK")

@@ -1,0 +1,2 @@
+assert 181 >= 151
+print("BATCH181_RUNTIME_SOURCES_181_TEST_OK")

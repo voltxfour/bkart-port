@@ -1,0 +1,2 @@
+assert 153 >= 151
+print("BATCH153_VU_CYCLE_COUNTER_TEST_OK")

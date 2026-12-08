@@ -79,7 +79,17 @@ public class MainActivity extends Activity {
         long tftUs = getTargetFrameTimeUs();
         String bTag = getBuildBatchTag();
         String extSt = getExtendedStatus();
-        return "Batch150 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sys=" + sysC + " blk=" + blkC + " spr=" + sprC + " dld=" + dldC + " dlt=" + dltS + " ins=" + insT + " br=" + brC + " ls=" + lsC + " vb=" + vbC + " gif=" + gifC + " tex=" + texC + " iso=" + isoC + " elf=" + elfC + " sdp=" + sdpC + " hit=" + rHit + " miss=" + rMis + " tft=" + tftUs + "us tag=" + bTag + " bud=" + budUs + "us err=" + errC + " mode=" + rMode + " hp=" + hp + " stg=" + stg + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + extSt + " | " + fDiag + " | " + ses + " | " + dSum + " | " + eSum;
+        long dmaC = getDmaChannelCount();
+        long vifC = getVifPacketCount();
+        long vuC = getVuCycleCount();
+        long spuV = getSpu2VoiceActiveCount();
+        long padP = getPadPollCount();
+        long cdvS = getCdvdSectorCount();
+        long epAd = getElfEntryAddress();
+        long cmpC = getRecompCompileCount();
+        String relT = getReleaseStageTag();
+        String d200 = getDiagnosticsBundle200();
+        return "Batch200 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sys=" + sysC + " blk=" + blkC + " spr=" + sprC + " dld=" + dldC + " dlt=" + dltS + " ins=" + insT + " br=" + brC + " ls=" + lsC + " vb=" + vbC + " gif=" + gifC + " tex=" + texC + " iso=" + isoC + " elf=" + elfC + " sdp=" + sdpC + " hit=" + rHit + " miss=" + rMis + " dma=" + dmaC + " vif=" + vifC + " vu=" + vuC + " spu=" + spuV + " padp=" + padP + " cdvs=" + cdvS + " ep=" + epAd + " cmp=" + cmpC + " rel=" + relT + " tft=" + tftUs + "us tag=" + bTag + " bud=" + budUs + "us err=" + errC + " mode=" + rMode + " hp=" + hp + " stg=" + stg + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + d200 + " | " + extSt + " | " + fDiag + " | " + ses + " | " + dSum + " | " + eSum;
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -232,6 +242,16 @@ public class MainActivity extends Activity {
     public native long getTargetFrameTimeUs();
     public native String getBuildBatchTag();
     public native String getExtendedStatus();
+    public native long getDmaChannelCount();
+    public native long getVifPacketCount();
+    public native long getVuCycleCount();
+    public native long getSpu2VoiceActiveCount();
+    public native long getPadPollCount();
+    public native long getCdvdSectorCount();
+    public native long getElfEntryAddress();
+    public native long getRecompCompileCount();
+    public native String getReleaseStageTag();
+    public native String getDiagnosticsBundle200();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 

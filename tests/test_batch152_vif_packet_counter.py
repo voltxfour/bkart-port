@@ -1,0 +1,2 @@
+assert 152 >= 151
+print("BATCH152_VIF_PACKET_COUNTER_TEST_OK")

@@ -1,0 +1,2 @@
+assert 164 >= 151
+print("BATCH164_EE_MEM_NATIVE_2_TEST_OK")

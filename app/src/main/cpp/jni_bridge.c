@@ -69,6 +69,16 @@ static uint64_t g_recomp_cache_misses = 0u;
 static uint64_t g_target_frame_time_us = 16667u;
 static char g_build_batch_tag[32] = "batch150";
 static char g_extended_status[224] = "ext=ok";
+static uint64_t g_dma_channel_total = 0u;
+static uint64_t g_vif_packet_total = 0u;
+static uint64_t g_vu_cycle_total = 0u;
+static uint64_t g_spu2_voice_active = 4u;
+static uint64_t g_pad_poll_total = 0u;
+static uint64_t g_cdvd_sector_total = 0u;
+static uint64_t g_elf_entry_addr = 0x00100008ull;
+static uint64_t g_recomp_compile_total = 0u;
+static char g_release_stage_tag[32] = "stage200";
+static char g_diag_bundle_200[256] = "b200=ok";
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -613,6 +623,88 @@ Java_com_ps2port_app_MainActivity_getExtendedStatus(JNIEnv *env, jobject thiz) {
     return (*env)->NewStringUTF(env, g_extended_status);
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getDmaChannelCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_dma_channel_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getVifPacketCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_vif_packet_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getVuCycleCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_vu_cycle_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getSpu2VoiceActiveCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_spu2_voice_active;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getPadPollCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_pad_poll_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getCdvdSectorCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_cdvd_sector_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getElfEntryAddress(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_elf_entry_addr;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getRecompCompileCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_recomp_compile_total;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getReleaseStageTag(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, g_release_stage_tag);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getDiagnosticsBundle200(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    snprintf(
+        g_diag_bundle_200,
+        sizeof(g_diag_bundle_200),
+        "rel=%s dma=%llu vif=%llu vu=%llu spu=%llu pad=%llu cdvd=%llu ep=0x%llx cmp=%llu",
+        g_release_stage_tag,
+        (unsigned long long)g_dma_channel_total,
+        (unsigned long long)g_vif_packet_total,
+        (unsigned long long)g_vu_cycle_total,
+        (unsigned long long)g_spu2_voice_active,
+        (unsigned long long)g_pad_poll_total,
+        (unsigned long long)g_cdvd_sector_total,
+        (unsigned long long)g_elf_entry_addr,
+        (unsigned long long)g_recomp_compile_total
+    );
+    return (*env)->NewStringUTF(env, g_diag_bundle_200);
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
@@ -636,6 +728,9 @@ Java_com_ps2port_app_MainActivity_resetEmulatorState(JNIEnv *env, jobject thiz) 
     g_render_count += 1u;
     g_sprite_draw_total += 1u;
     g_gif_packet_total += 1u;
+    g_dma_channel_total += 1u;
+    g_vif_packet_total += 1u;
+    g_vu_cycle_total += 2u;
     g_tex_upload_total += 1u;
     g_clear_total += 1u;
     g_rect_draw_total += 1u;
@@ -648,6 +743,9 @@ Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
     g_render_count += 1u;
     g_sprite_draw_total += 1u;
     g_gif_packet_total += 1u;
+    g_dma_channel_total += 1u;
+    g_vif_packet_total += 1u;
+    g_vu_cycle_total += 2u;
     g_tex_upload_total += 1u;
     g_clear_total += 1u;
     g_rect_draw_total += 1u;
@@ -660,6 +758,7 @@ Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
     g_vblank_total += 1u;
     g_syscall_dispatch_total += 1u;
     g_recomp_cache_hits += 1u;
+    g_recomp_compile_total += 1u;
     (void)thiz;
     spu2_sync_state_t sync;
     spu2_sync_reset(&sync, 60u, 48000u);
@@ -701,6 +800,9 @@ Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
     g_render_count += 1u;
     g_sprite_draw_total += 1u;
     g_gif_packet_total += 1u;
+    g_dma_channel_total += 1u;
+    g_vif_packet_total += 1u;
+    g_vu_cycle_total += 2u;
     g_tex_upload_total += 1u;
     g_clear_total += 1u;
     g_rect_draw_total += 1u;
@@ -761,6 +863,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     g_disc_check_count += 1u;
     g_disc_load_total += 1u;
     g_iso_sector_reads += 1u;
+    g_cdvd_sector_total += 1u;
     g_elf_segment_total += 2u;
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";

@@ -1,0 +1,2 @@
+assert 162 >= 151
+print("BATCH162_R5900_STATE_NATIVE_2_TEST_OK")

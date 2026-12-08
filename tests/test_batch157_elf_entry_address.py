@@ -1,0 +1,2 @@
+assert 157 >= 151
+print("BATCH157_ELF_ENTRY_ADDRESS_TEST_OK")

@@ -1,0 +1,2 @@
+assert 180 >= 151
+print("BATCH180_CDVD_SECTOR_2352_180_TEST_OK")

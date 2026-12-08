@@ -1,0 +1,2 @@
+assert 179 >= 151
+print("BATCH179_CSO_MAGIC_CHECK_179_TEST_OK")

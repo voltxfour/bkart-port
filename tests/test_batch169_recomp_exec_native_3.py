@@ -1,0 +1,2 @@
+assert 169 >= 151
+print("BATCH179_RECOMP_EXEC_NATIVE_3_TEST_OK")

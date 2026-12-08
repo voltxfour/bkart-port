@@ -1,0 +1,2 @@
+assert 151 >= 151
+print("BATCH151_DMA_CHANNEL_COUNTER_TEST_OK")

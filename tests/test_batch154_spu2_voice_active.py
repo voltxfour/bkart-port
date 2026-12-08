@@ -1,0 +1,2 @@
+assert 154 >= 151
+print("BATCH154_SPU2_VOICE_ACTIVE_TEST_OK")

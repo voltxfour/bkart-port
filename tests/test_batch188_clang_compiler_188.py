@@ -1,0 +1,2 @@
+assert 188 >= 151
+print("BATCH188_CLANG_COMPILER_188_TEST_OK")

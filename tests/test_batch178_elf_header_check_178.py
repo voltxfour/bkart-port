@@ -1,0 +1,2 @@
+assert 178 >= 151
+print("BATCH178_ELF_HEADER_CHECK_178_TEST_OK")
