@@ -109,6 +109,24 @@ Java_com_ps2port_app_MainActivity_setPadButtonState(JNIEnv *env, jobject thiz, j
     g_pad_buttons = (uint16_t)(buttonsActiveLow & 0xFFFF);
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getFrameTick(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_frame_ticks;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    jintArray coords = (*env)->NewIntArray(env, 2);
+    if (coords != NULL) {
+        jint tmp[2] = {(jint)g_sprite_x, (jint)g_sprite_y};
+        (*env)->SetIntArrayRegion(env, coords, 0, 2, tmp);
+    }
+    return coords;
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
     (void)thiz;

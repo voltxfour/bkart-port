@@ -21,6 +21,14 @@ import android.widget.TextView;
 
 
 public class MainActivity extends Activity {
+    private String formatTelemetry(String label) {
+        int[] xy = getSpriteCoords();
+        int sx = (xy != null && xy.length >= 2) ? xy[0] : 144;
+        int sy = (xy != null && xy.length >= 2) ? xy[1] : 104;
+        long tk = getFrameTick();
+        return "Batch12 " + label + " | tick=" + tk + " pos=(" + sx + "," + sy + ")";
+    }
+
     private void attachBatch9Controls(final TextView statusView) {
         android.view.View root = findViewById(android.R.id.content);
         LinearLayout targetParent = null;
@@ -55,6 +63,8 @@ public class MainActivity extends Activity {
         panel.addView(padInfo);
 
         final ImageView preview = new ImageView(this);
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        preview.setBackgroundColor(0xFF101820);
         int[] px = renderPreviewArgb();
         if (px != null && px.length == 320 * 240) {
             Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
@@ -76,7 +86,7 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            padInfo.setText("Batch9 Pad & Preview: X ditekan (btn=0xbfff)");
+            padInfo.setText(formatTelemetry("X ditekan (0xbfff)"));
             if (statusView != null) {
                 statusView.append("\nBatch9 PAD: X ditekan (0xbfff)");
             }
@@ -116,6 +126,8 @@ public class MainActivity extends Activity {
     public native void setPadButtonState(int buttonsActiveLow);
     public native int[] renderPreviewArgb();
     public native int[] stepEmulatorFrame();
+    public native long getFrameTick();
+    public native int[] getSpriteCoords();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -175,7 +187,7 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            padInfo.setText("Batch9 Pad & Preview: X ditekan (btn=0xbfff)");
+            padInfo.setText(formatTelemetry("X ditekan (0xbfff)"));
         });
         root.addView(btnPressX);
 
@@ -189,7 +201,7 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            padInfo.setText("Batch9 Pad & Preview: dilepas (0xffff)");
+            padInfo.setText(formatTelemetry("dilepas (0xffff)"));
         });
         root.addView(btnRelease);
 
@@ -203,7 +215,7 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            padInfo.setText("Batch10 Pad & Loop: Kanan (btn=0xffdf)");
+            padInfo.setText(formatTelemetry("Kanan (0xffdf)"));
         });
         root.addView(btnRight);
 
@@ -216,7 +228,7 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            padInfo.setText("Batch10 Pad & Loop: frame stepped");
+            padInfo.setText(formatTelemetry("step +1"));
         });
         root.addView(btnStep);
 
@@ -230,7 +242,7 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            padInfo.setText("Batch11 Pad & Loop: Kiri (btn=0xff7f)");
+            padInfo.setText(formatTelemetry("Kiri (0xff7f)"));
         });
         root.addView(btnLeft);
 
@@ -244,7 +256,7 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            padInfo.setText("Batch11 Pad & Loop: Atas (btn=0xffef)");
+            padInfo.setText(formatTelemetry("Atas (0xffef)"));
         });
         root.addView(btnUp);
 
@@ -258,7 +270,7 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            padInfo.setText("Batch11 Pad & Loop: Bawah (btn=0xffbf)");
+            padInfo.setText(formatTelemetry("Bawah (0xffbf)"));
         });
         root.addView(btnDown);
 
@@ -276,7 +288,7 @@ public class MainActivity extends Activity {
                     bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                     preview.setImageBitmap(bmp);
                 }
-                padInfo.setText("Batch11 Pad & Loop: AUTO-STEP aktif");
+                padInfo.setText(formatTelemetry("AUTO-STEP ON"));
                 autoHandler.postDelayed(this, 120L);
             }
         };
@@ -288,7 +300,7 @@ public class MainActivity extends Activity {
             } else {
                 btnAuto.setText("Auto-Step Frame: OFF");
                 autoHandler.removeCallbacks(autoTick);
-                padInfo.setText("Batch11 Pad & Loop: AUTO-STEP nonaktif");
+                padInfo.setText(formatTelemetry("AUTO-STEP OFF"));
             }
         });
         root.addView(btnAuto);
