@@ -315,6 +315,9 @@ public class MainActivity extends Activity {
                 bmp.setPixels(resetPx, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
+            autoRunning[0] = false;
+            btnAuto.setText("Auto-Step Frame: OFF");
+            autoHandler.removeCallbacks(autoTick);
             padInfo.setText(formatTelemetry("RESET (0xffff)"));
         });
         root.addView(btnReset);
