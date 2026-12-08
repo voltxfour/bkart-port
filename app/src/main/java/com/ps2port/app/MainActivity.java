@@ -299,7 +299,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ensureStoragePermissionIfNeeded();
-        attachSaveLogButtonIfPossible();
         super.onCreate(savedInstanceState);
 
         LinearLayout root = new LinearLayout(this);
@@ -516,6 +515,7 @@ public class MainActivity extends Activity {
         scroll.addView(root);
                 /* Batch400 tag marker */
         setContentView(scroll);
+        attachSaveLogButtonIfPossible();
     }
 
     private void openDiscPicker() {
@@ -690,13 +690,23 @@ private TextView activeTelemetryView;
         }
     }
 
-    private void attachSaveLogButtonIfPossible() {
+        @Override
+    protected void onResume() {
+        super.onResume();
+        attachSaveLogButtonIfPossible();
+    }
+
+private void attachSaveLogButtonIfPossible() {
         try {
             ViewGroup root = findViewById(android.R.id.content);
             if (root == null) return;
 
             View existing = root.findViewWithTag("BTN_SAVE_APK_LOG");
-            if (existing instanceof Button) {
+            if (existing != null) {
+                existing.setVisibility(View.VISIBLE);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    existing.setTranslationZ(999f);
+                }
                 existing.bringToFront();
                 return;
             }
@@ -709,6 +719,10 @@ private TextView activeTelemetryView;
             saveBtn.setBackgroundColor(Color.parseColor("#1E6EEB"));
             saveBtn.setPadding(28, 16, 28, 16);
             saveBtn.setVisibility(View.VISIBLE);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                saveBtn.setTranslationZ(999f);
+                saveBtn.setElevation(24f);
+            }
 
             saveBtn.setOnClickListener(v -> {
                 ensureStoragePermissionIfNeeded();
@@ -726,12 +740,9 @@ private TextView activeTelemetryView;
                 ViewGroup.LayoutParams.WRAP_CONTENT
             );
             lp.gravity = Gravity.TOP | Gravity.END;
-            lp.topMargin = 24;
+            lp.topMargin = 32;
             lp.rightMargin = 24;
             saveBtn.setLayoutParams(lp);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                saveBtn.setElevation(24f);
-            }
             root.addView(saveBtn);
             saveBtn.bringToFront();
         } catch (Throwable ignored) {}
