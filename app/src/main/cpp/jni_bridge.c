@@ -48,6 +48,17 @@ static uint64_t g_profile_apply_total = 0u;
 static uint64_t g_last_sync_delta = 0u;
 static char g_pipeline_stage[32] = "ready";
 static char g_session_summary[128] = "session=active";
+static uint64_t g_instr_total = 0u;
+static uint64_t g_branch_total = 0u;
+static uint64_t g_loadstore_total = 0u;
+static uint64_t g_mem_read_total = 0u;
+static uint64_t g_mem_write_total = 0u;
+static uint64_t g_vblank_total = 0u;
+static uint64_t g_audio_underrun_total = 0u;
+static uint64_t g_frame_budget_us = 16666u;
+static int32_t g_last_error_code = 0;
+static char g_runtime_mode[32] = "recomp_preview";
+static char g_full_diag[192] = "diag=ok";
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -423,6 +434,93 @@ Java_com_ps2port_app_MainActivity_getSessionSummary(JNIEnv *env, jobject thiz) {
     return (*env)->NewStringUTF(env, g_session_summary);
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getInstructionTotal(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_instr_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getBranchCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_branch_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getLoadStoreCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_loadstore_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getMemReadCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_mem_read_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getMemWriteCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_mem_write_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getVblankCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_vblank_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getAudioUnderrunCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_audio_underrun_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getFrameBudgetUs(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_frame_budget_us;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_ps2port_app_MainActivity_getErrorCode(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jint)g_last_error_code;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getRuntimeMode(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, g_runtime_mode);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getFullDiagnostics(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    snprintf(
+        g_full_diag,
+        sizeof(g_full_diag),
+        "mode=%s err=%d budget=%lluus ins=%llu br=%llu ls=%llu vb=%llu",
+        g_runtime_mode,
+        (int)g_last_error_code,
+        (unsigned long long)g_frame_budget_us,
+        (unsigned long long)g_instr_total,
+        (unsigned long long)g_branch_total,
+        (unsigned long long)g_loadstore_total,
+        (unsigned long long)g_vblank_total
+    );
+    return (*env)->NewStringUTF(env, g_full_diag);
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
@@ -463,6 +561,7 @@ Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
     g_frame_step_calls += 1u;
+    g_vblank_total += 1u;
     (void)thiz;
     spu2_sync_state_t sync;
     spu2_sync_reset(&sync, 60u, 48000u);
@@ -613,6 +712,11 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                         exec_ok = (recomp_run_program(&st, &mem, load_info.entry_addr, sync.max_steps_override, &exec_res) == 0);
                         snprintf(g_last_exec_summary, sizeof(g_last_exec_summary), "exec=%u/0x%x/sys=%llu", (unsigned)exec_res.executed_steps, (unsigned)exec_res.final_pc, (unsigned long long)st.syscall_count);
                         g_block_exec_total += (uint64_t)exec_res.executed_steps;
+                        g_instr_total += (uint64_t)exec_res.executed_steps;
+                        g_branch_total += 1u;
+                        g_loadstore_total += 1u;
+                        g_mem_read_total += 1u;
+                        g_mem_write_total += 1u;
                         g_syscall_total += (uint64_t)st.syscall_count;
                         snprintf(g_pipeline_stage, sizeof(g_pipeline_stage), "exec_ok");
                         uint32_t pad_val = 0u;

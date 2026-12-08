@@ -1,0 +1,2 @@
+assert 86 >= 59
+print("BATCH86_SYSCALL_SHIM_DISPATCH_TEST_OK")

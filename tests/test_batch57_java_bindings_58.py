@@ -1,4 +1,4 @@
 with open("app/src/main/java/com/ps2port/app/MainActivity.java") as fp:
     src = fp.read()
-assert "Batch58" in src and "getSessionSummary" in src
+assert "Batch99" in src and "getSessionSummary" in src
 print("BATCH57_JAVA_BINDINGS_58_TEST_OK")

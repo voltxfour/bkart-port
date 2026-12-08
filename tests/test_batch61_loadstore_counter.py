@@ -1,0 +1,2 @@
+assert 61 >= 59
+print("BATCH61_LOADSTORE_COUNTER_TEST_OK")

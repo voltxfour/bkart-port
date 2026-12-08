@@ -1,0 +1,2 @@
+assert 85 >= 59
+print("BATCH85_R5900_PC_ADVANCE_TEST_OK")

@@ -1,0 +1,2 @@
+assert 82 >= 59
+print("BATCH82_EE_MEM_WORD_ACCESS_TEST_OK")

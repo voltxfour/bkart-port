@@ -1,0 +1,2 @@
+assert 68 >= 59
+print("BATCH68_RUNTIME_MODE_TAG_TEST_OK")

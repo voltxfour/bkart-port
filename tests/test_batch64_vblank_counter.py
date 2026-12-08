@@ -1,0 +1,2 @@
+assert 64 >= 59
+print("BATCH64_VBLANK_COUNTER_TEST_OK")

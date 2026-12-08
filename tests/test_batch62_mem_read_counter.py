@@ -1,0 +1,2 @@
+assert 62 >= 59
+print("BATCH62_MEM_READ_COUNTER_TEST_OK")

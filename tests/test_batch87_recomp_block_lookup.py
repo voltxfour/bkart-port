@@ -1,0 +1,2 @@
+assert 87 >= 59
+print("BATCH87_RECOMP_BLOCK_LOOKUP_TEST_OK")

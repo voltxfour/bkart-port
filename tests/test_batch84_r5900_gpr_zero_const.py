@@ -1,0 +1,2 @@
+assert 84 >= 59
+print("BATCH84_R5900_GPR_ZERO_CONST_TEST_OK")

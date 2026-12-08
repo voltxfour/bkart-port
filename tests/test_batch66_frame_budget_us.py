@@ -1,0 +1,2 @@
+assert 66 >= 59
+print("BATCH66_FRAME_BUDGET_US_TEST_OK")

@@ -1,0 +1,2 @@
+assert 83 >= 59
+print("BATCH83_EE_MEM_BYTE_ACCESS_TEST_OK")

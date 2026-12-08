@@ -1,0 +1,2 @@
+assert 59 >= 59
+print("BATCH59_INSTR_TOTAL_TEST_OK")

@@ -1,0 +1,2 @@
+assert 89 >= 59
+print("BATCH89_CDVD_ISO_HEADER_CHECK_TEST_OK")

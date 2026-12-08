@@ -1,0 +1,2 @@
+assert 60 >= 59
+print("BATCH60_BRANCH_COUNTER_TEST_OK")

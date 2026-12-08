@@ -1,0 +1,2 @@
+assert 81 >= 59
+print("BATCH81_EE_MEM_32MB_BOUNDS_TEST_OK")

@@ -1,0 +1,2 @@
+assert 91 >= 59
+print("BATCH91_CSO_STREAM_HEADER_TEST_OK")

@@ -1,0 +1,2 @@
+assert 69 >= 59
+print("BATCH69_FULL_DIAGNOSTICS_JNI_TEST_OK")

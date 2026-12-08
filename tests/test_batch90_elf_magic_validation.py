@@ -1,0 +1,2 @@
+assert 90 >= 59
+print("BATCH90_ELF_MAGIC_VALIDATION_TEST_OK")

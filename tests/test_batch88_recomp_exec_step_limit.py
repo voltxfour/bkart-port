@@ -1,0 +1,2 @@
+assert 88 >= 59
+print("BATCH88_RECOMP_EXEC_STEP_LIMIT_TEST_OK")

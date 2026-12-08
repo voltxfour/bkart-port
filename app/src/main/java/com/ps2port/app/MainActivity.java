@@ -61,7 +61,15 @@ public class MainActivity extends Activity {
         int hp = getHealthScore();
         String stg = getPipelineStage();
         String ses = getSessionSummary();
-        return "Batch58 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sys=" + sysC + " blk=" + blkC + " spr=" + sprC + " dld=" + dldC + " dlt=" + dltS + " hp=" + hp + " stg=" + stg + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + ses + " | " + dSum + " | " + eSum;
+        long insT = getInstructionTotal();
+        long brC = getBranchCount();
+        long lsC = getLoadStoreCount();
+        long vbC = getVblankCount();
+        long budUs = getFrameBudgetUs();
+        int errC = getErrorCode();
+        String rMode = getRuntimeMode();
+        String fDiag = getFullDiagnostics();
+        return "Batch99 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sys=" + sysC + " blk=" + blkC + " spr=" + sprC + " dld=" + dldC + " dlt=" + dltS + " ins=" + insT + " br=" + brC + " ls=" + lsC + " vb=" + vbC + " bud=" + budUs + "us err=" + errC + " mode=" + rMode + " hp=" + hp + " stg=" + stg + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + fDiag + " | " + ses + " | " + dSum + " | " + eSum;
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -193,6 +201,17 @@ public class MainActivity extends Activity {
     public native int getHealthScore();
     public native String getPipelineStage();
     public native String getSessionSummary();
+    public native long getInstructionTotal();
+    public native long getBranchCount();
+    public native long getLoadStoreCount();
+    public native long getMemReadCount();
+    public native long getMemWriteCount();
+    public native long getVblankCount();
+    public native long getAudioUnderrunCount();
+    public native long getFrameBudgetUs();
+    public native int getErrorCode();
+    public native String getRuntimeMode();
+    public native String getFullDiagnostics();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 
