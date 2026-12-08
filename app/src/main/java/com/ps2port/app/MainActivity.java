@@ -721,6 +721,7 @@ private TextView activeTelemetryView;
             }
         } catch (Throwable t) {
             return "LOG_ERR:" + t.getMessage();
-        }
+
+    }
     }
 }
