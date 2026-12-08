@@ -72,6 +72,13 @@ def lift_word(addr, w, disasm_mod):
             return f"st->gpr[{rd}] = (uint64_t)(int64_t)(int32_t)((uint32_t)st->gpr[{rt}] >> {sa}); /* lifted: {asm} */"
         if fn == 0x03:
             return f"st->gpr[{rd}] = (uint64_t)(int64_t)((int32_t)st->gpr[{rt}] >> {sa}); /* lifted: {asm} */"
+    if op == 9:  # addiu
+        imm_s = (imm - 0x10000) if (imm & 0x8000) else imm
+        return f"st->gpr[{rt}] = (uint64_t)(int64_t)((int32_t)st->gpr[{rs}] + {imm_s}); /* lifted: {asm} */"
+    if op == 15: # lui
+        return f"st->gpr[{rt}] = (uint64_t)(int64_t)(int32_t)({imm}u << 16); /* lifted: {asm} */"
+    if op == 13: # ori
+        return f"st->gpr[{rt}] = st->gpr[{rs}] | {imm}u; /* lifted: {asm} */"
     if op == 0 and fn == 0x0C:
         code = (w >> 6) & 0xFFFFF
         return f"r5900_handle_syscall(st, 0x{code:x}u); /* lifted: {asm} */"

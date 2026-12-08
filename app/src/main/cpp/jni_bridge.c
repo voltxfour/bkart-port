@@ -8,6 +8,7 @@
 #include "ee_memory.h"
 #include "elf_loader.h"
 #include "r5900_state.h"
+#include "recomp_exec.h"
 #include "syscall_shim.h"
 
 #define LOG_TAG "ps2_r5900_jni"
@@ -118,7 +119,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;
-    char out[576];
+    char out[640];
 
     if (cdvd_open_fd(&disc, (int)fd) != 0) {
         snprintf(out, sizeof(out), "Disc: %s\nStatus: GAGAL membuka file descriptor", name_c ? name_c : "disc");
@@ -135,6 +136,11 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     int elf_loaded = 0;
     elf_load_info_t load_info;
     memset(&load_info, 0, sizeof(load_info));
+    recomp_exec_result_t exec_res;
+    memset(&exec_res, 0, sizeof(exec_res));
+    r5900_state_t st;
+    r5900_state_reset(&st, 0x00100008u);
+    int exec_ok = 0;
 
     if (cnf_ok) {
         cnf_buf[cnf_sz] = '\0';
@@ -145,6 +151,10 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                 ee_mem_t mem;
                 if (ee_mem_init(&mem, PS2_RAM_SIZE) == 0) {
                     elf_loaded = (elf_load_from_disc(&disc, elf_name, &mem, &load_info) == 0);
+                    if (elf_loaded) {
+                        r5900_state_reset(&st, load_info.entry_addr);
+                        exec_ok = (recomp_exec_from_entry(&st, &mem, load_info.entry_addr, &exec_res) == 0);
+                    }
                     ee_mem_free(&mem);
                 }
             }
@@ -158,7 +168,8 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         "Ukuran: %u MB | Sektor: %uB (%u sektor)\n"
         "SYSTEM.CNF: %s\n"
         "Boot ELF: %s (%s, %u KB @ LSN %u)\n"
-        "ELF Load: %s (entry=0x%x, seg=%u/%u, %u KB)",
+        "ELF Load: %s (entry=0x%x, seg=%u/%u, %u KB)\n"
+        "Batch2 Exec: %s (blk=%u, sys=%llu, k=%llu/u=%llu)",
         name_c ? name_c : "disc",
         (unsigned)(disc.file_size / (1024u * 1024u)),
         (unsigned)disc.raw_sector_size,
@@ -172,7 +183,12 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         (unsigned)load_info.entry_addr,
         (unsigned)load_info.loaded_segments,
         (unsigned)load_info.program_headers,
-        (unsigned)(load_info.total_loaded_bytes / 1024u)
+        (unsigned)(load_info.total_loaded_bytes / 1024u),
+        exec_ok ? "OK" : "SKIP",
+        (unsigned)exec_res.executed_blocks,
+        (unsigned long long)st.syscall_count,
+        (unsigned long long)st.known_syscalls,
+        (unsigned long long)st.unknown_syscalls
     );
 
     LOGI("inspectDiscFd: %s", out);
