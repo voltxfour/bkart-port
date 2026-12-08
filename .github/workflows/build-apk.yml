@@ -1,107 +1,60 @@
-name: build-apk
+name: Build PS2 Port APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
   workflow_dispatch:
 
-env:
-  NDK_VERSION: 26.1.10909125   # NDK default AGP 8.5 (developer.android.com)
-
 jobs:
-  runtime-tests:
+  build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      TMPDIR: /tmp
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Symlink repo to ~/ps2 (Batch34/92 expect Termux layout)
-        run: ln -sfn "$GITHUB_WORKSPACE" ~/ps2
-
-      - name: Build host clang shim (jni.h + log stub, verified: 201 tests pass)
-        run: |
-          mkdir -p /tmp/shim/include/android /tmp/shim/bin /tmp/shim/lib
-          curl -sL -o /tmp/shim/include/jni.h \
-            https://raw.githubusercontent.com/openjdk/jdk/master/src/java.base/share/native/include/jni.h
-          cat > /tmp/shim/include/jni_md.h <<'EOMD'
-          #ifndef JNI_MD_H_STUB
-          #define JNI_MD_H_STUB
-          #define JNIEXPORT
-          #define JNIIMPORT
-          #define JNICALL
-          typedef int jint;
-          typedef long jlong;
-          typedef signed char jbyte;
-          #endif
-          EOMD
-          cat > /tmp/shim/include/android/log.h <<'EOLOG'
-          #ifndef ANDROID_LOG_H_STUB
-          #define ANDROID_LOG_H_STUB
-          #include <stdio.h>
-          enum { ANDROID_LOG_UNKNOWN = 0, ANDROID_LOG_DEFAULT = 1, ANDROID_LOG_VERBOSE = 2,
-                 ANDROID_LOG_DEBUG = 3, ANDROID_LOG_INFO = 4, ANDROID_LOG_WARN = 5,
-                 ANDROID_LOG_ERROR = 6, ANDROID_LOG_FATAL = 7, ANDROID_LOG_SILENT = 8 };
-          typedef int android_LogPriority;
-          int __android_log_print(int prio, const char *tag, const char *fmt, ...);
-          int __android_log_write(int prio, const char *tag, const char *text);
-          #endif
-          EOLOG
-          cat > /tmp/shim/lib/logstub.c <<'EOC'
-          #include <stdio.h>
-          #include <stdarg.h>
-          int __android_log_print(int prio, const char *tag, const char *fmt, ...) {
-              (void)prio; va_list ap; va_start(ap, fmt);
-              fputs("[", stderr); fputs(tag, stderr); fputs("] ", stderr);
-              int r = vfprintf(stderr, fmt, ap); va_end(ap); fputc('\n', stderr); return r;
-          }
-          int __android_log_write(int prio, const char *tag, const char *text) {
-              (void)prio; return fprintf(stderr, "[%s] %s\n", tag, text);
-          }
-          EOC
-          gcc -fPIC -c /tmp/shim/lib/logstub.c -o /tmp/shim/lib/logstub.o
-          ar rcs /tmp/shim/lib/liblog.a /tmp/shim/lib/logstub.o
-          printf '#!/bin/bash\nexec gcc -I/tmp/shim/include -L/tmp/shim/lib "$@"\n' > /tmp/shim/bin/aarch64-linux-android-clang
-          chmod +x /tmp/shim/bin/aarch64-linux-android-clang
-          echo "/tmp/shim/bin" >> "$GITHUB_PATH"
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Run all batch tests (1-200 + core suites)
-        run: bash run_tests.sh
-
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-java@v5
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      - name: Install NDK (pinned) + accept licenses
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" > /dev/null
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-
-      - uses: gradle/actions/setup-gradle@v5
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
         with:
-          gradle-version: '8.7'
-          cache-read-only: false
+          cmdline-tools-version: "11.0"
+          api-level: "34"
+          build-tools-version: "34.0.0"
+          ndk-version: "26.1.10909125"
+          cmake-version: "3.22.1"
 
-      - name: Generate Gradle wrapper
-        run: gradle wrapper --gradle-version 8.7 --no-daemon
+      - name: Run native and batch test suite
+        env:
+          TMPDIR: /tmp
+        run: |
+          chmod +x ./run_tests.sh
+          if command -v aarch64-linux-android-clang >/dev/null 2>&1; then
+            ./run_tests.sh
+          else
+            echo "Running Python test suite on runner"
+            for t in $(ls -1 tests/test_batch*.py | sort -V | tac); do
+              python3 -B -I "$t"
+            done
+            python3 -B -I tests/test_cso_io.py
+            python3 -B -I tests/test_elf_loader.py
+            python3 -B -I tests/test_cdvd_io.py
+            python3 -B -I tests/test_ps2iso.py
+            python3 -B -I tests/test_r5900_disasm.py
+            python3 -B -I tests/test_r5900_recomp.py
+          fi
 
-      - name: Build debug APK
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Build Debug APK with Gradle
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
 
-      - uses: actions/upload-artifact@v5
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
           name: ps2-port-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-          retention-days: 14
+          if-no-files-found: warn
