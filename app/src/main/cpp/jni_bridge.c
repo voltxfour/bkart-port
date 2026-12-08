@@ -1178,3 +1178,25 @@ Java_com_ps2port_app_MainActivity_getDiagnosticsBundle400(JNIEnv *env, jobject t
     );
     return (*env)->NewStringUTF(env, buf);
 }
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getDiagnosticsBundle600(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    char buf[512];
+    snprintf(
+        buf,
+        sizeof(buf),
+        "B600|cyc=%llu|jit=%llu|dma=%llu|gs=%llu|spu=%llu|iop=%llu|cd=%llu|elf=%llu|pad=%llu|tick=%llu",
+        (unsigned long long)g_b400_exec_cycles,
+        (unsigned long long)g_b400_jit_blocks,
+        (unsigned long long)g_b400_dma_bursts,
+        (unsigned long long)g_b400_gs_prims,
+        (unsigned long long)g_b400_spu2_frames,
+        (unsigned long long)g_b400_iop_cmds,
+        (unsigned long long)g_b400_cdvd_reads,
+        (unsigned long long)g_b400_elf_loads,
+        (unsigned long long)g_b400_pad_events,
+        (unsigned long long)g_b400_frame_ticks
+    );
+    return (*env)->NewStringUTF(env, buf);
+}

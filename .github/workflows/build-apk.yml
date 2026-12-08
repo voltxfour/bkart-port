@@ -57,7 +57,7 @@ jobs:
           fi
           /tmp/ndk_bin/aarch64-linux-android-clang --version
 
-      - name: Run Python and batch test suite
+      - name: Run Python and batch test suite (1-600)
         env:
           TMPDIR: /tmp
           HOME: /home/runner
