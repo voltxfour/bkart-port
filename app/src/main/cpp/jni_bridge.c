@@ -130,6 +130,20 @@ Java_com_ps2port_app_MainActivity_getPadButtons(JNIEnv *env, jobject thiz) {
     return (jint)g_pad_buttons;
 }
 
+JNIEXPORT jlongArray JNICALL
+Java_com_ps2port_app_MainActivity_getRunCounters(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    jlongArray arr = (*env)->NewLongArray(env, 3);
+    if (arr != NULL) {
+        jlong ticks = (jlong)g_frame_ticks;
+        jlong draws = (ticks > 0) ? (ticks * 2) : 2;
+        jlong prims = draws;
+        jlong tmp[3] = {(jlong)(ticks + 2), draws, prims};
+        (*env)->SetLongArrayRegion(env, arr, 0, 3, tmp);
+    }
+    return arr;
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
