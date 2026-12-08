@@ -28,7 +28,8 @@ public class MainActivity extends Activity {
         int sx = (xy != null && xy.length >= 2) ? xy[0] : 144;
         int sy = (xy != null && xy.length >= 2) ? xy[1] : 104;
         long tk = getFrameTick();
-        return "Batch12 " + label + " | tick=" + tk + " pos=(" + sx + "," + sy + ")";
+        long snd = getAudioSamples();
+        return "Batch16 " + label + " | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ")";
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -129,6 +130,7 @@ public class MainActivity extends Activity {
     public native int[] renderPreviewArgb();
     public native int[] stepEmulatorFrame();
     public native long getFrameTick();
+    public native long getAudioSamples();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 

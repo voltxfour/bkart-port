@@ -116,6 +116,13 @@ Java_com_ps2port_app_MainActivity_getFrameTick(JNIEnv *env, jobject thiz) {
     return (jlong)g_frame_ticks;
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getAudioSamples(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_audio_samples;
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
