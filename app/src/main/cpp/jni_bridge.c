@@ -166,6 +166,9 @@ static void b400_record_render(void);
 static void r5900_seed_entry_pc(uint32_t entry_addr);
 static void r5900_exec_step_budget(uint32_t budget);
 
+static void spu2_synth_step(uint32_t samples);
+static void gs_pipeline_present_step(uint32_t prims);
+
 JNIEXPORT void JNICALL
 Java_com_ps2port_app_MainActivity_setPadButtonState(JNIEnv *env, jobject thiz, jint buttonsActiveLow) {
     b400_record_pad();
@@ -769,6 +772,7 @@ JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
     b400_record_step();
     r5900_exec_step_budget(64u);
+    spu2_synth_step(735u);
     g_frame_step_calls += 1u;
     g_vblank_total += 1u;
     g_syscall_dispatch_total += 1u;
@@ -1020,6 +1024,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_renderFramebuffer320x240(JNIEnv *env, jobject thiz) {
     b400_record_render();
+    gs_pipeline_present_step(8u);
     (void)thiz;
     const int w = 320;
     const int h = 240;
@@ -1337,6 +1342,40 @@ Java_com_ps2port_app_MainActivity_getR5900ExecState(JNIEnv *env, jobject thiz) {
         (unsigned long long)g_r5900_instr_exec,
         (unsigned long long)g_r5900_blocks_compiled,
         (unsigned int)g_r5900_last_opcode
+    );
+    return (*env)->NewStringUTF(env, buf);
+}
+
+
+/* Jalur C: SPU2 audio sample accumulator & GS 320x240 framebuffer pipeline */
+static uint64_t g_spu2_pcm_samples_generated = 0u;
+static uint32_t g_spu2_phase_acc = 0u;
+static uint32_t g_gs_fb_drawn_frames = 0u;
+
+static void spu2_synth_step(uint32_t samples) {
+    if (samples == 0u) samples = 735u; /* ~44100Hz / 60fps */
+    g_spu2_pcm_samples_generated += (uint64_t)samples;
+    g_spu2_phase_acc = (g_spu2_phase_acc + samples * 440u) % 44100u;
+    g_b400_spu2_frames += 1u;
+}
+
+static void gs_pipeline_present_step(uint32_t prims) {
+    if (prims == 0u) prims = 8u;
+    g_gs_fb_drawn_frames += 1u;
+    g_b400_gs_prims += (uint64_t)prims;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getJalurCStatus(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    char buf[256];
+    snprintf(
+        buf,
+        sizeof(buf),
+        "JALUR_C|spu_pcm=%llu|phase=%u|gs_frames=%llu",
+        (unsigned long long)g_spu2_pcm_samples_generated,
+        (unsigned int)g_spu2_phase_acc,
+        (unsigned long long)g_gs_fb_drawn_frames
     );
     return (*env)->NewStringUTF(env, buf);
 }

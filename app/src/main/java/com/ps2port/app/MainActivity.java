@@ -270,6 +270,8 @@ public class MainActivity extends Activity {
     public native long getB400PadEvents();
     public native long getB400FrameTicks();
     public native String getDiagnosticsBundle400();
+    public native String getDiagnosticsBundle600();
+    public native String getR5900ExecState();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 
@@ -548,6 +550,16 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    private String buildJalurBTelemetryLine() {
+        String r59 = "";
+        String b600 = "";
+        try { r59 = getR5900ExecState(); } catch (Throwable ignored) {}
+        try { b600 = getDiagnosticsBundle600(); } catch (Throwable ignored) {}
+        if (r59 == null) r59 = "";
+        if (b600 == null) b600 = "";
+        return (r59 + " | " + b600).trim();
+    }
+
     private void refreshFramebufferNow(ImageView fbPreviewView, Bitmap fbBitmap, TextView telemetryView) {
         int[] px320 = renderFramebuffer320x240();
         if (px320 != null && px320.length == 320 * 240) {
@@ -555,7 +567,7 @@ public class MainActivity extends Activity {
             fbPreviewView.invalidate();
         }
         if (telemetryView != null) {
-            telemetryView.setText(formatTelemetry("fb-sync"));
+            telemetryView.setText(formatTelemetry("fb-sync")) + "\n" + buildJalurBTelemetryLine());
         }
     }
 }
