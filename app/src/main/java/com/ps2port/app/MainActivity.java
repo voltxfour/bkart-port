@@ -8,7 +8,9 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.graphics.Bitmap;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -252,6 +254,7 @@ public class MainActivity extends Activity {
     public native long getRecompCompileCount();
     public native String getReleaseStageTag();
     public native String getDiagnosticsBundle200();
+    public native int[] renderFramebuffer320x240();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 
@@ -454,6 +457,11 @@ public class MainActivity extends Activity {
         };
 
         root.addView(discView);
+        final ImageView fbPreviewView = new ImageView(this);
+        final Bitmap fbBitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+        fbPreviewView.setImageBitmap(fbBitmap);
+        fbPreviewView.setAdjustViewBounds(true);
+        root.addView(fbPreviewView);
         /* batch9 hook */
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);

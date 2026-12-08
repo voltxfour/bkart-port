@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <android/log.h>
 
@@ -998,4 +999,36 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     cdvd_close(&disc);
     if (displayName && name_c) (*env)->ReleaseStringUTFChars(env, displayName, name_c);
     return (*env)->NewStringUTF(env, out);
+}
+
+
+JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_renderFramebuffer320x240(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    const int w = 320;
+    const int h = 240;
+    const int total = w * h;
+    jintArray out = (*env)->NewIntArray(env, total);
+    if (!out) {
+        return NULL;
+    }
+    jint *buf = (jint *)calloc((size_t)total, sizeof(jint));
+    if (!buf) {
+        return out;
+    }
+    int px = (int)((g_sprite_x + g_frame_ticks * 4) % (uint64_t)(w > 24 ? w - 24 : 1));
+    int py = (int)((g_sprite_y + ((g_pad_buttons & 0x10u) ? 8 : 0) - ((g_pad_buttons & 0x40u) ? 8 : 0) + h) % (uint64_t)(h > 24 ? h - 24 : 1));
+    for (int y = 0; y < h; y++) {
+        uint32_t bg = (uint32_t)(0xFF101828u + ((uint32_t)(y / 16) * 0x00020305u));
+        for (int x = 0; x < w; x++) {
+            uint32_t color = bg;
+            if (x >= px && x < px + 24 && y >= py && y < py + 24) {
+                color = (g_pad_buttons != 0u) ? 0xFF22C55Eu : 0xFF38BDF8u;
+            }
+            buf[y * w + x] = (jint)color;
+        }
+    }
+    (*env)->SetIntArrayRegion(env, out, 0, total, buf);
+    free(buf);
+    return out;
 }
