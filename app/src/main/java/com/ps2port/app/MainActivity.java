@@ -259,6 +259,17 @@ public class MainActivity extends Activity {
     public native String getReleaseStageTag();
     public native String getDiagnosticsBundle200();
     public native int[] renderFramebuffer320x240();
+    public native long getB400ExecCycles();
+    public native long getB400JitBlocks();
+    public native long getB400DmaBursts();
+    public native long getB400GsPrims();
+    public native long getB400Spu2Frames();
+    public native long getB400IopCmds();
+    public native long getB400CdvdReads();
+    public native long getB400ElfLoads();
+    public native long getB400PadEvents();
+    public native long getB400FrameTicks();
+    public native String getDiagnosticsBundle400();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 
@@ -478,6 +489,7 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.addView(root);
+                /* Batch400 tag marker */
         setContentView(scroll);
     }
 
