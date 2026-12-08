@@ -8,6 +8,14 @@ import android.graphics.Bitmap;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import android.view.ViewGroup;
 import android.os.Bundle;
 import android.widget.ScrollView;
 import android.os.Handler;
@@ -283,6 +291,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        attachSaveLogButtonIfPossible();
         super.onCreate(savedInstanceState);
 
         LinearLayout root = new LinearLayout(this);
@@ -616,6 +625,69 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    private final StringBuilder apkLogBuffer = new StringBuilder();
+    private String lastSavedLogPath = "";
+
+    private void appendApkLogEntry(String tag, String fullTelemetry) {
+        try {
+            String ts = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(new Date());
+            String jalurSummary = buildJalurBTelemetryLine();
+            String entry = "[" + ts + "] [" + tag + "]\n" + jalurSummary + "\n" + (fullTelemetry != null ? fullTelemetry : "") + "\n---\n";
+            apkLogBuffer.append(entry);
+            if (apkLogBuffer.length() > 262144) {
+                apkLogBuffer.delete(0, apkLogBuffer.length() - 131072);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private String saveApkLogToFile() {
+        try {
+            File baseDir = getExternalFilesDir(null);
+            if (baseDir == null) {
+                baseDir = getFilesDir();
+            }
+            File logDir = new File(baseDir, "logs");
+            if (!logDir.exists() && !logDir.mkdirs()) {
+                return "LOG_ERR_DIR";
+            }
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+            File outFile = new File(logDir, "ps2_port_log_" + stamp + ".txt");
+            String payload = apkLogBuffer.length() > 0 ? apkLogBuffer.toString() : buildJalurBTelemetryLine();
+            try (FileOutputStream fos = new FileOutputStream(outFile);
+                 OutputStreamWriter osw = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
+                osw.write(payload);
+                osw.flush();
+            }
+            lastSavedLogPath = outFile.getAbsolutePath();
+            return "LOG_SAVED:" + lastSavedLogPath;
+        } catch (Throwable t) {
+            return "LOG_ERR:" + t.getMessage();
+        }
+    }
+
+    private void attachSaveLogButtonIfPossible() {
+        try {
+            ViewGroup root = findViewById(android.R.id.content);
+            if (root != null && root.getChildCount() > 0) {
+                ViewGroup container = (root.getChildAt(0) instanceof ViewGroup)
+                    ? (ViewGroup) root.getChildAt(0)
+                    : root;
+                if (container.findViewWithTag("BTN_SAVE_APK_LOG") == null) {
+                    Button saveBtn = new Button(this);
+                    saveBtn.setTag("BTN_SAVE_APK_LOG");
+                    saveBtn.setText("Simpan Log APK");
+                    saveBtn.setOnClickListener(v -> {
+                        String res = saveApkLogToFile();
+                        appendApkLogEntry("SAVE_LOG", res);
+                        refreshFramebufferNow(fbPreviewView, fbBitmap, telemetryView);
+                    });
+                    container.addView(saveBtn);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+
     private String buildJalurBTelemetryLine() {
         String r59 = "";
         String b600 = "";
@@ -623,7 +695,8 @@ public class MainActivity extends Activity {
         try { r59 = getR5900ExecState(); } catch (Throwable ignored) {}
         try { b600 = getDiagnosticsBundle600(); } catch (Throwable ignored) {}
         try { jc = getJalurCStatus(); } catch (Throwable ignored) {}
-        return (r59 + "\n" + b600 + "\n" + jc).trim();
+        String logInfo = lastSavedLogPath.isEmpty() ? "" : ("\nSAVED=" + lastSavedLogPath + " (" + apkLogBuffer.length() + "B)");
+        return (r59 + "\n" + b600 + "\n" + jc + logInfo).trim();
     }
 
     private void refreshFramebufferNow(ImageView fbPreviewView, Bitmap fbBitmap, TextView telemetryView) {
