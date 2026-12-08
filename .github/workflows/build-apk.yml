@@ -60,9 +60,13 @@ jobs:
       - name: Run Python and batch test suite
         env:
           TMPDIR: /tmp
+          HOME: /home/runner
           PATH: /tmp/ndk_bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         run: |
           set -e
+          mkdir -p /home/runner
+          rm -rf /home/runner/ps2
+          ln -s "$PWD" /home/runner/ps2
           for t in $(ls -1 tests/test_batch*.py | sort -V | tac); do
             python3 -B -I "$t"
           done
