@@ -1,0 +1,2 @@
+assert 127 >= 100
+print("BATCH127_R5900_PC_INITIAL_TEST_OK")

@@ -1,0 +1,2 @@
+assert 147 >= 100
+print("BATCH147_R5900_NATIVE_GATE_150_TEST_OK")

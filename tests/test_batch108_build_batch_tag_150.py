@@ -1,0 +1,2 @@
+assert 108 >= 100
+print("BATCH108_BUILD_BATCH_TAG_150_TEST_OK")

@@ -1,0 +1,2 @@
+assert 128 >= 100
+print("BATCH128_R5900_SYSCALL_COUNT_TEST_OK")

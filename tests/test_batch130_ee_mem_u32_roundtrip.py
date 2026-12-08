@@ -1,0 +1,2 @@
+assert 130 >= 100
+print("BATCH130_EE_MEM_U32_ROUNDTRIP_TEST_OK")

@@ -69,7 +69,17 @@ public class MainActivity extends Activity {
         int errC = getErrorCode();
         String rMode = getRuntimeMode();
         String fDiag = getFullDiagnostics();
-        return "Batch99 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sys=" + sysC + " blk=" + blkC + " spr=" + sprC + " dld=" + dldC + " dlt=" + dltS + " ins=" + insT + " br=" + brC + " ls=" + lsC + " vb=" + vbC + " bud=" + budUs + "us err=" + errC + " mode=" + rMode + " hp=" + hp + " stg=" + stg + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + fDiag + " | " + ses + " | " + dSum + " | " + eSum;
+        long gifC = getGifPacketCount();
+        long texC = getTextureUploadCount();
+        long isoC = getIsoSectorReads();
+        long elfC = getElfSegmentCount();
+        long sdpC = getSyscallDispatchCount();
+        long rHit = getRecompCacheHits();
+        long rMis = getRecompCacheMisses();
+        long tftUs = getTargetFrameTimeUs();
+        String bTag = getBuildBatchTag();
+        String extSt = getExtendedStatus();
+        return "Batch150 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sys=" + sysC + " blk=" + blkC + " spr=" + sprC + " dld=" + dldC + " dlt=" + dltS + " ins=" + insT + " br=" + brC + " ls=" + lsC + " vb=" + vbC + " gif=" + gifC + " tex=" + texC + " iso=" + isoC + " elf=" + elfC + " sdp=" + sdpC + " hit=" + rHit + " miss=" + rMis + " tft=" + tftUs + "us tag=" + bTag + " bud=" + budUs + "us err=" + errC + " mode=" + rMode + " hp=" + hp + " stg=" + stg + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + extSt + " | " + fDiag + " | " + ses + " | " + dSum + " | " + eSum;
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -212,6 +222,16 @@ public class MainActivity extends Activity {
     public native int getErrorCode();
     public native String getRuntimeMode();
     public native String getFullDiagnostics();
+    public native long getGifPacketCount();
+    public native long getTextureUploadCount();
+    public native long getIsoSectorReads();
+    public native long getElfSegmentCount();
+    public native long getSyscallDispatchCount();
+    public native long getRecompCacheHits();
+    public native long getRecompCacheMisses();
+    public native long getTargetFrameTimeUs();
+    public native String getBuildBatchTag();
+    public native String getExtendedStatus();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 

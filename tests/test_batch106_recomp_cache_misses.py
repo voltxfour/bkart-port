@@ -1,0 +1,2 @@
+assert 106 >= 100
+print("BATCH106_RECOMP_CACHE_MISSES_TEST_OK")

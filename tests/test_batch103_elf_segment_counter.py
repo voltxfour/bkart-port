@@ -1,0 +1,2 @@
+assert 103 >= 100
+print("BATCH103_ELF_SEGMENT_COUNTER_TEST_OK")

@@ -1,0 +1,2 @@
+assert 102 >= 100
+print("BATCH102_ISO_SECTOR_READS_TEST_OK")

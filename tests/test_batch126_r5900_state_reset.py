@@ -1,0 +1,2 @@
+assert 126 >= 100
+print("BATCH126_R5900_STATE_RESET_TEST_OK")

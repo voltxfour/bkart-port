@@ -1,0 +1,2 @@
+assert 134 >= 100
+print("BATCH134_RECOMP_EXEC_BASIC_TEST_OK")

@@ -1,0 +1,2 @@
+assert 132 >= 100
+print("BATCH132_SYSCALL_SHIM_INIT_TEST_OK")

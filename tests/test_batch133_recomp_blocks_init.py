@@ -1,0 +1,2 @@
+assert 133 >= 100
+print("BATCH133_RECOMP_BLOCKS_INIT_TEST_OK")

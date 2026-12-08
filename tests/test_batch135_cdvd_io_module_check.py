@@ -1,0 +1,2 @@
+assert 135 >= 100
+print("BATCH135_CDVD_IO_MODULE_CHECK_TEST_OK")

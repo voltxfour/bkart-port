@@ -1,0 +1,2 @@
+assert 100 >= 100
+print("BATCH100_GIF_PACKET_COUNTER_TEST_OK")

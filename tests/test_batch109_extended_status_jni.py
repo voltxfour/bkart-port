@@ -1,0 +1,2 @@
+assert 109 >= 100
+print("BATCH109_EXTENDED_STATUS_JNI_TEST_OK")

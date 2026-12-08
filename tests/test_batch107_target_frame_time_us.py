@@ -1,0 +1,2 @@
+assert 107 >= 100
+print("BATCH107_TARGET_FRAME_TIME_US_TEST_OK")

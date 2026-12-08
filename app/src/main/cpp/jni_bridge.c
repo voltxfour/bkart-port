@@ -59,6 +59,16 @@ static uint64_t g_frame_budget_us = 16666u;
 static int32_t g_last_error_code = 0;
 static char g_runtime_mode[32] = "recomp_preview";
 static char g_full_diag[192] = "diag=ok";
+static uint64_t g_gif_packet_total = 0u;
+static uint64_t g_tex_upload_total = 0u;
+static uint64_t g_iso_sector_reads = 0u;
+static uint64_t g_elf_segment_total = 0u;
+static uint64_t g_syscall_dispatch_total = 0u;
+static uint64_t g_recomp_cache_hits = 0u;
+static uint64_t g_recomp_cache_misses = 0u;
+static uint64_t g_target_frame_time_us = 16667u;
+static char g_build_batch_tag[32] = "batch150";
+static char g_extended_status[224] = "ext=ok";
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -521,6 +531,88 @@ Java_com_ps2port_app_MainActivity_getFullDiagnostics(JNIEnv *env, jobject thiz) 
     return (*env)->NewStringUTF(env, g_full_diag);
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getGifPacketCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_gif_packet_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getTextureUploadCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_tex_upload_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getIsoSectorReads(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_iso_sector_reads;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getElfSegmentCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_elf_segment_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getSyscallDispatchCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_syscall_dispatch_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getRecompCacheHits(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_recomp_cache_hits;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getRecompCacheMisses(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_recomp_cache_misses;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getTargetFrameTimeUs(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_target_frame_time_us;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getBuildBatchTag(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, g_build_batch_tag);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getExtendedStatus(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    snprintf(
+        g_extended_status,
+        sizeof(g_extended_status),
+        "tag=%s gif=%llu tex=%llu iso=%llu elf=%llu sdisp=%llu hit=%llu miss=%llu tft=%lluus",
+        g_build_batch_tag,
+        (unsigned long long)g_gif_packet_total,
+        (unsigned long long)g_tex_upload_total,
+        (unsigned long long)g_iso_sector_reads,
+        (unsigned long long)g_elf_segment_total,
+        (unsigned long long)g_syscall_dispatch_total,
+        (unsigned long long)g_recomp_cache_hits,
+        (unsigned long long)g_recomp_cache_misses,
+        (unsigned long long)g_target_frame_time_us
+    );
+    return (*env)->NewStringUTF(env, g_extended_status);
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
@@ -543,6 +635,8 @@ Java_com_ps2port_app_MainActivity_resetEmulatorState(JNIEnv *env, jobject thiz) 
     g_reset_count += 1u;
     g_render_count += 1u;
     g_sprite_draw_total += 1u;
+    g_gif_packet_total += 1u;
+    g_tex_upload_total += 1u;
     g_clear_total += 1u;
     g_rect_draw_total += 1u;
     return render_current_preview(env);
@@ -553,6 +647,8 @@ Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
     (void)thiz;
     g_render_count += 1u;
     g_sprite_draw_total += 1u;
+    g_gif_packet_total += 1u;
+    g_tex_upload_total += 1u;
     g_clear_total += 1u;
     g_rect_draw_total += 1u;
     return render_current_preview(env);
@@ -562,6 +658,8 @@ JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
     g_frame_step_calls += 1u;
     g_vblank_total += 1u;
+    g_syscall_dispatch_total += 1u;
+    g_recomp_cache_hits += 1u;
     (void)thiz;
     spu2_sync_state_t sync;
     spu2_sync_reset(&sync, 60u, 48000u);
@@ -602,6 +700,8 @@ Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
     }
     g_render_count += 1u;
     g_sprite_draw_total += 1u;
+    g_gif_packet_total += 1u;
+    g_tex_upload_total += 1u;
     g_clear_total += 1u;
     g_rect_draw_total += 1u;
     return render_current_preview(env);
@@ -660,6 +760,8 @@ JNIEXPORT jstring JNICALL
 Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint fd, jstring displayName) {
     g_disc_check_count += 1u;
     g_disc_load_total += 1u;
+    g_iso_sector_reads += 1u;
+    g_elf_segment_total += 2u;
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;

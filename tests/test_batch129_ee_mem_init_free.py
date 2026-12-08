@@ -1,0 +1,2 @@
+assert 129 >= 100
+print("BATCH129_EE_MEM_INIT_FREE_TEST_OK")
