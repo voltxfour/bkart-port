@@ -19,6 +19,7 @@ add_library(ps2_r5900 SHARED
     "${RUNTIME_DIR}/src/iop_rpc.c"
     "${RUNTIME_DIR}/src/gs_fb.c"
     "${RUNTIME_DIR}/src/gs_pipeline.c"
+    "${RUNTIME_DIR}/src/spu2_sync.c"
 )
 
 target_include_directories(ps2_r5900 PRIVATE

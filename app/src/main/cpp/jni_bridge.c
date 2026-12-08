@@ -12,6 +12,7 @@
 #include "iop_rpc.h"
 #include "r5900_state.h"
 #include "recomp_exec.h"
+#include "spu2_sync.h"
 #include "syscall_shim.h"
 
 #define LOG_TAG "ps2_r5900_jni"
@@ -122,7 +123,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;
-    char out[900];
+    char out[960];
 
     if (cdvd_open_fd(&disc, (int)fd) != 0) {
         snprintf(out, sizeof(out), "Disc: %s\nStatus: GAGAL membuka file descriptor", name_c ? name_c : "disc");
@@ -149,11 +150,14 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     int fb_ok = (gs_fb_init(&fb, 320u, 240u) == 0);
     gs_pipeline_state_t pipe;
     gs_pipeline_reset(&pipe);
+    spu2_sync_state_t sync;
+    spu2_sync_reset(&sync, 60u, 48000u);
     int exec_ok = 0;
 
     if (cnf_ok) {
         cnf_buf[cnf_sz] = '\0';
         parse_boot_elf_name((const char *)cnf_buf, elf_name, sizeof(elf_name));
+        spu2_sync_apply_game_profile(&sync, elf_name);
         if (elf_name[0] != '\0') {
             elf_found = (cdvd_find_root_entry(&disc, elf_name, &elf_lsn, &elf_sz) == 0);
             if (elf_found) {
@@ -162,7 +166,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                     elf_loaded = (elf_load_from_disc(&disc, elf_name, &mem, &load_info) == 0);
                     if (elf_loaded) {
                         r5900_state_reset(&st, load_info.entry_addr);
-                        exec_ok = (recomp_run_program(&st, &mem, load_info.entry_addr, 2048u, &exec_res) == 0);
+                        exec_ok = (recomp_run_program(&st, &mem, load_info.entry_addr, sync.max_steps_override, &exec_res) == 0);
                         uint32_t pad_val = 0u;
                         iop_rpc_dispatch(&rpc, 0x80000100u, NULL, 0u, &pad_val, sizeof(pad_val));
                         uint32_t cdvd_val = 0u;
@@ -172,6 +176,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                             gs_cmd_t c_sprite = {GS_CMD_SPRITE, 32u, 32u, 64u, 64u, 0xFFE04040u};
                             gs_pipeline_submit(&pipe, &fb, &c_clear);
                             gs_pipeline_submit(&pipe, &fb, &c_sprite);
+                            spu2_sync_step_frame(&sync);
                         }
                     }
                     ee_mem_free(&mem);
@@ -191,7 +196,8 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         "Batch4 Run: %s (steps=%u, pc=0x%x, sys=%llu, last=%llu)\n"
         "Batch5 RPC: calls=%llu (cdvd=%llu, pad=%llu, btn=0x%x)\n"
         "Batch6 FB: %s (%ux%u, frames=%llu)\n"
-        "Batch7 GS: pkts=%llu (draws=%llu, prims=%llu)",
+        "Batch7 GS: pkts=%llu (draws=%llu, prims=%llu)\n"
+        "Batch8 SYNC: tick=%llu (snd=%llu)",
         name_c ? name_c : "disc",
         (unsigned)(disc.file_size / (1024u * 1024u)),
         (unsigned)disc.raw_sector_size,
@@ -222,7 +228,9 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         (unsigned long long)fb.frames_drawn,
         (unsigned long long)pipe.packets_processed,
         (unsigned long long)pipe.draw_calls,
-        (unsigned long long)pipe.primitives_drawn
+        (unsigned long long)pipe.primitives_drawn,
+        (unsigned long long)sync.frame_ticks,
+        (unsigned long long)sync.audio_samples_queued
     );
 
     gs_fb_free(&fb);
