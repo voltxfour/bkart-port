@@ -18,41 +18,37 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK and NDK
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: "11.0"
-          accept-android-sdk-licenses: true
-          packages: |
-            platforms;android-34
-            build-tools;34.0.0
-            ndk;26.1.10909125
-            cmake;3.22.1
+      - name: Install Android SDK, NDK, and CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;26.1.10909125" \
+            "cmake;3.22.1"
 
-      - name: Run native and batch test suite
+      - name: Run Python and batch test suite
         env:
           TMPDIR: /tmp
         run: |
-          chmod +x ./run_tests.sh
-          if command -v aarch64-linux-android-clang >/dev/null 2>&1; then
-            ./run_tests.sh
-          else
-            echo "Running Python test suite on runner"
-            for t in $(ls -1 tests/test_batch*.py | sort -V | tac); do
-              python3 -B -I "$t"
-            done
-            python3 -B -I tests/test_cso_io.py
-            python3 -B -I tests/test_elf_loader.py
-            python3 -B -I tests/test_cdvd_io.py
-            python3 -B -I tests/test_ps2iso.py
-            python3 -B -I tests/test_r5900_disasm.py
-            python3 -B -I tests/test_r5900_recomp.py
-          fi
+          for t in $(ls -1 tests/test_batch*.py | sort -V | tac); do
+            python3 -B -I "$t"
+          done
+          python3 -B -I tests/test_cso_io.py
+          python3 -B -I tests/test_elf_loader.py
+          python3 -B -I tests/test_cdvd_io.py
+          python3 -B -I tests/test_ps2iso.py
+          python3 -B -I tests/test_r5900_disasm.py
+          python3 -B -I tests/test_r5900_recomp.py
 
-      - name: Build Debug APK with Gradle
+      - name: Build Debug APK
         run: |
-          chmod +x ./gradlew
-          ./gradlew assembleDebug --stacktrace
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
