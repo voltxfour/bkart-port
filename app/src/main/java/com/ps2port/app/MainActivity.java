@@ -567,7 +567,7 @@ public class MainActivity extends Activity {
             fbPreviewView.invalidate();
         }
         if (telemetryView != null) {
-            telemetryView.setText(formatTelemetry("fb-sync")) + "\n" + buildJalurBTelemetryLine());
+            telemetryView.setText(formatTelemetry("fb-sync") + "\n" + buildJalurBTelemetryLine());
         }
     }
 }
