@@ -27,6 +27,7 @@ static uint32_t g_sprite_x = 144u;
 static uint32_t g_sprite_y = 104u;
 static char g_last_disc_summary[96] = "disc=none";
 static char g_last_exec_summary[96] = "exec=idle";
+static uint64_t g_reset_count = 0u;
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -158,6 +159,13 @@ Java_com_ps2port_app_MainActivity_getExecSummary(JNIEnv *env, jobject thiz) {
     return (*env)->NewStringUTF(env, g_last_exec_summary);
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getResetCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_reset_count;
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
@@ -177,6 +185,7 @@ Java_com_ps2port_app_MainActivity_resetEmulatorState(JNIEnv *env, jobject thiz) 
     g_audio_samples = 0u;
     g_sprite_x = 144u;
     g_sprite_y = 104u;
+    g_reset_count += 1u;
     return render_current_preview(env);
 }
 
