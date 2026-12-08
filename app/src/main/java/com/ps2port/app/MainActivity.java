@@ -4,13 +4,73 @@ import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+
+    private void attachBatch9Controls(final TextView statusView) {
+        if (statusView == null || !(statusView.getParent() instanceof LinearLayout)) {
+            return;
+        }
+        LinearLayout parent = (LinearLayout) statusView.getParent();
+        if (parent.findViewWithTag("batch9_panel") != null) {
+            return;
+        }
+        LinearLayout panel = new LinearLayout(this);
+        panel.setTag("batch9_panel");
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(0, 16, 0, 0);
+
+        ImageView preview = new ImageView(this);
+        int[] px = renderPreviewArgb();
+        if (px != null && px.length == 320 * 240) {
+            Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+            bmp.setPixels(px, 0, 320, 0, 0, 320, 240);
+            preview.setImageBitmap(bmp);
+        }
+        panel.addView(preview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                360
+        ));
+
+        Button btnPressX = new Button(this);
+        btnPressX.setText("Tekan Tombol X (Pad)");
+        btnPressX.setOnClickListener(v -> {
+            setPadButtonState(0xBFFF);
+            int[] updated = renderPreviewArgb();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            statusView.append("\nBatch9 PAD: X ditekan (0xbfff)");
+        });
+        panel.addView(btnPressX);
+
+        Button btnRelease = new Button(this);
+        btnRelease.setText("Lepas Tombol Pad");
+        btnRelease.setOnClickListener(v -> {
+            setPadButtonState(0xFFFF);
+            int[] updated = renderPreviewArgb();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            statusView.append("\nBatch9 PAD: dilepas (0xffff)");
+        });
+        panel.addView(btnRelease);
+        parent.addView(panel);
+    }
 
 public class MainActivity extends Activity {
     private static final int REQ_PICK_DISC = 1001;
@@ -24,6 +84,8 @@ public class MainActivity extends Activity {
 
     public native String runNativeSmoke();
     public native String inspectDiscFd(int fd, String displayName);
+    public native void setPadButtonState(int buttonsActiveLow);
+    public native int[] renderPreviewArgb();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,6 +115,7 @@ public class MainActivity extends Activity {
         root.addView(statusView);
         root.addView(pickBtn);
         root.addView(discView);
+        /* batch9 hook */
         setContentView(root);
     }
 

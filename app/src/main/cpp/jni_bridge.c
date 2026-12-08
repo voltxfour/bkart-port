@@ -20,6 +20,8 @@
 
 extern void recompiled_0x0010011c(r5900_state_t *st, uint8_t *ram);
 
+static uint16_t g_pad_buttons = 0xFFFFu;
+
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
     const char *p = strstr(cnf_text, "BOOT2");
@@ -67,6 +69,42 @@ static const char *probe_iso_status(char *out, size_t cap) {
     }
     snprintf(out, cap, "none (pilih file)");
     return out;
+}
+
+JNIEXPORT void JNICALL
+Java_com_ps2port_app_MainActivity_setPadButtonState(JNIEnv *env, jobject thiz, jint buttonsActiveLow) {
+    (void)env;
+    (void)thiz;
+    g_pad_buttons = (uint16_t)(buttonsActiveLow & 0xFFFF);
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    const uint32_t w = 320u;
+    const uint32_t h = 240u;
+    gs_fb_t fb;
+    if (gs_fb_init(&fb, w, h) != 0) {
+        return NULL;
+    }
+    gs_pipeline_state_t pipe;
+    gs_pipeline_reset(&pipe);
+
+    uint32_t sprite_color = ((g_pad_buttons & 0x4000u) == 0u) ? 0xFF40E060u : 0xFFE04040u;
+    gs_cmd_t c_clear = {GS_CMD_CLEAR, 0u, 0u, w, h, 0xFF101820u};
+    gs_cmd_t c_arena = {GS_CMD_SPRITE, 24u, 24u, 272u, 192u, 0xFF1E2D3D};
+    gs_cmd_t c_player = {GS_CMD_SPRITE, 144u, 104u, 32u, 32u, sprite_color};
+    gs_pipeline_submit(&pipe, &fb, &c_clear);
+    gs_pipeline_submit(&pipe, &fb, &c_arena);
+    gs_pipeline_submit(&pipe, &fb, &c_player);
+
+    size_t count = (size_t)w * (size_t)h;
+    jintArray arr = (*env)->NewIntArray(env, (jsize)count);
+    if (arr != NULL) {
+        (*env)->SetIntArrayRegion(env, arr, 0, (jsize)count, (const jint *)fb.pixels);
+    }
+    gs_fb_free(&fb);
+    return arr;
 }
 
 JNIEXPORT jstring JNICALL
@@ -146,6 +184,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     r5900_state_reset(&st, 0x00100008u);
     iop_rpc_state_t rpc;
     iop_rpc_reset(&rpc);
+    iop_rpc_set_buttons(&rpc, g_pad_buttons);
     gs_fb_t fb;
     int fb_ok = (gs_fb_init(&fb, 320u, 240u) == 0);
     gs_pipeline_state_t pipe;
