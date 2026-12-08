@@ -22,6 +22,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.graphics.Bitmap;
 import android.widget.Button;
+import android.widget.Toast;
 import android.widget.ImageView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -646,13 +647,16 @@ private TextView activeTelemetryView;
 
     private String saveApkLogToFile() {
         try {
-            File baseDir = getExternalFilesDir(null);
-            if (baseDir == null) {
-                baseDir = getFilesDir();
-            }
-            File logDir = new File(baseDir, "logs");
+            File logDir = new File("/sdcard/ps2port");
             if (!logDir.exists() && !logDir.mkdirs()) {
-                return "LOG_ERR_DIR";
+                File baseDir = getExternalFilesDir(null);
+                if (baseDir == null) {
+                    baseDir = getFilesDir();
+                }
+                logDir = new File(baseDir, "logs");
+                if (!logDir.exists() && !logDir.mkdirs()) {
+                    return "LOG_ERR_DIR";
+                }
             }
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
             File outFile = new File(logDir, "ps2_port_log_" + stamp + ".txt");
