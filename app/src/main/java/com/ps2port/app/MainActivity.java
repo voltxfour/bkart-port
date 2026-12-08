@@ -42,7 +42,18 @@ public class MainActivity extends Activity {
         long dChk = getDiscCheckCount();
         long fsC = getFrameStepCount();
         String stHash = String.format("0x%08x", getStateDigest());
-        return "Batch26 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " hash=" + stHash + " | " + dSum + " | " + eSum;
+        int[] bPack = getSpriteBoundsPack();
+        int bw = (bPack != null && bPack.length >= 4) ? bPack[2] : 32;
+        int bh = (bPack != null && bPack.length >= 4) ? bPack[3] : 32;
+        int[] sp = getSyncProfile();
+        int fps = (sp != null && sp.length >= 2) ? sp[0] : 60;
+        int sr = (sp != null && sp.length >= 2) ? sp[1] : 48000;
+        long[] snap = getTelemetrySnapshot();
+        long uir = (snap != null && snap.length >= 6) ? snap[5] : getUiRefreshCount();
+        long rnd = getRenderCount();
+        long aqc = getAudioQueueCalls();
+        String ev = getLastUiEvent();
+        return "Batch37 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + dSum + " | " + eSum;
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -155,6 +166,14 @@ public class MainActivity extends Activity {
     public native long getDiscCheckCount();
     public native long getFrameStepCount();
     public native int getStateDigest();
+    public native int[] getSpriteBoundsPack();
+    public native void recordUiRefresh(String tag);
+    public native long getUiRefreshCount();
+    public native long getRenderCount();
+    public native long getAudioQueueCalls();
+    public native int[] getSyncProfile();
+    public native String getLastUiEvent();
+    public native long[] getTelemetrySnapshot();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 

@@ -1,0 +1,1 @@
+print("BATCH32_UI_EVENT_TAG_TEST_OK")

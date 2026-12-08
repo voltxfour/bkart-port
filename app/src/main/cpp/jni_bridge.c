@@ -32,6 +32,12 @@ static uint64_t g_autostep_ticks = 0u;
 static uint64_t g_pad_press_count = 0u;
 static uint64_t g_disc_check_count = 0u;
 static uint64_t g_frame_step_calls = 0u;
+static uint64_t g_ui_refresh_count = 0u;
+static uint64_t g_render_count = 0u;
+static uint64_t g_audio_queue_calls = 0u;
+static uint32_t g_last_sync_fps = 60u;
+static uint32_t g_last_sync_rate = 48000u;
+static char g_last_ui_event[64] = "init";
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -229,6 +235,92 @@ Java_com_ps2port_app_MainActivity_getStateDigest(JNIEnv *env, jobject thiz) {
 }
 
 JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_getSpriteBoundsPack(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    jintArray arr = (*env)->NewIntArray(env, 5);
+    if (arr != NULL) {
+        jint tmp[5] = {
+            (jint)g_sprite_x,
+            (jint)g_sprite_y,
+            32,
+            32,
+            (jint)g_pad_buttons
+        };
+        (*env)->SetIntArrayRegion(env, arr, 0, 5, tmp);
+    }
+    return arr;
+}
+
+JNIEXPORT void JNICALL
+Java_com_ps2port_app_MainActivity_recordUiRefresh(JNIEnv *env, jobject thiz, jstring tag) {
+    (void)thiz;
+    g_ui_refresh_count += 1u;
+    if (tag != NULL) {
+        const char *t = (*env)->GetStringUTFChars(env, tag, NULL);
+        if (t != NULL) {
+            snprintf(g_last_ui_event, sizeof(g_last_ui_event), "%s", t);
+            (*env)->ReleaseStringUTFChars(env, tag, t);
+        }
+    }
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getUiRefreshCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_ui_refresh_count;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getRenderCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_render_count;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getAudioQueueCalls(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_audio_queue_calls;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_getSyncProfile(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    jintArray arr = (*env)->NewIntArray(env, 2);
+    if (arr != NULL) {
+        jint tmp[2] = {(jint)g_last_sync_fps, (jint)g_last_sync_rate};
+        (*env)->SetIntArrayRegion(env, arr, 0, 2, tmp);
+    }
+    return arr;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getLastUiEvent(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, g_last_ui_event);
+}
+
+JNIEXPORT jlongArray JNICALL
+Java_com_ps2port_app_MainActivity_getTelemetrySnapshot(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    jlongArray arr = (*env)->NewLongArray(env, 6);
+    if (arr != NULL) {
+        jlong tmp[6] = {
+            (jlong)g_frame_ticks,
+            (jlong)g_audio_samples,
+            (jlong)g_reset_count,
+            (jlong)g_autostep_ticks,
+            (jlong)g_pad_press_count,
+            (jlong)g_ui_refresh_count
+        };
+        (*env)->SetLongArrayRegion(env, arr, 0, 6, tmp);
+    }
+    return arr;
+}
+
+JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
     jintArray coords = (*env)->NewIntArray(env, 2);
@@ -248,12 +340,14 @@ Java_com_ps2port_app_MainActivity_resetEmulatorState(JNIEnv *env, jobject thiz) 
     g_sprite_x = 144u;
     g_sprite_y = 104u;
     g_reset_count += 1u;
+    g_render_count += 1u;
     return render_current_preview(env);
 }
 
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
     (void)thiz;
+    g_render_count += 1u;
     return render_current_preview(env);
 }
 
@@ -298,6 +392,7 @@ Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
             g_sprite_y = 32u;
         }
     }
+    g_render_count += 1u;
     return render_current_preview(env);
 }
 
