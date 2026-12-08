@@ -21,6 +21,8 @@ import android.widget.TextView;
 
 
 public class MainActivity extends Activity {
+    private Runnable stopAutoStepCallback;
+
     private String formatTelemetry(String label) {
         int[] xy = getSpriteCoords();
         int sx = (xy != null && xy.length >= 2) ? xy[0] : 144;
@@ -322,6 +324,12 @@ public class MainActivity extends Activity {
         });
         root.addView(btnReset);
 
+        stopAutoStepCallback = () -> {
+            autoRunning[0] = false;
+            btnAuto.setText("Auto-Step Frame: OFF");
+            autoHandler.removeCallbacks(autoTick);
+        };
+
         root.addView(discView);
         /* batch9 hook */
         ScrollView scroll = new ScrollView(this);
@@ -367,5 +375,21 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
         return result != null ? result : "disc";
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (stopAutoStepCallback != null) {
+            stopAutoStepCallback.run();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (stopAutoStepCallback != null) {
+            stopAutoStepCallback.run();
+        }
+        super.onDestroy();
     }
 }
