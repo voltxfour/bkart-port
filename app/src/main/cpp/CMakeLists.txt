@@ -29,4 +29,5 @@ target_compile_options(ps2_r5900 PRIVATE
 )
 
 find_library(log-lib log)
-target_link_libraries(ps2_r5900 ${log-lib})
+find_library(z-lib z)
+target_link_libraries(ps2_r5900 ${log-lib} ${z-lib})

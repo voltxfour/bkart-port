@@ -17,7 +17,13 @@ with tempfile.TemporaryDirectory() as td:
             "-fPIC",
             "-shared",
             f"-I{os.path.join(root_dir, 'runtime/include')}",
+            f"-I/data/data/com.termux/files/usr/include",
             os.path.join(root_dir, "runtime/src/cdvd_io.c"),
+            f"-L/data/data/com.termux/files/usr/lib",
+            "-Wl,-rpath,/data/data/com.termux/files/usr/lib",
+            "-lz",
+            f"-L/data/data/com.termux/files/usr/lib",
+            "-lz",
             "-o",
             so_path,
         ],
@@ -121,7 +127,11 @@ with tempfile.TemporaryDirectory() as td_bin:
             "-fPIC",
             "-shared",
             f"-I{os.path.join(root_dir, 'runtime/include')}",
+            "-I/data/data/com.termux/files/usr/include",
             os.path.join(root_dir, "runtime/src/cdvd_io.c"),
+            "-L/data/data/com.termux/files/usr/lib",
+            "-Wl,-rpath,/data/data/com.termux/files/usr/lib",
+            "-lz",
             "-o",
             so_path,
         ],
@@ -136,6 +146,11 @@ with tempfile.TemporaryDirectory() as td_bin:
             ("sector_count", ctypes.c_uint32),
             ("raw_sector_size", ctypes.c_uint32),
             ("data_offset", ctypes.c_uint32),
+            ("is_cso", ctypes.c_int),
+            ("cso_block_size", ctypes.c_uint32),
+            ("cso_align", ctypes.c_uint8),
+            ("cso_index", ctypes.POINTER(ctypes.c_uint32)),
+            ("cso_index_count", ctypes.c_size_t),
         ]
 
     lib.cdvd_open.argtypes = [ctypes.POINTER(CdvdDiscBin), ctypes.c_char_p]
@@ -151,7 +166,7 @@ with tempfile.TemporaryDirectory() as td_bin:
 
     raw_sec = 2352
     data_off = 24
-    bin_img = bytearray(raw_sec * 20)
+    bin_img = bytearray(raw_sec * 24)
 
     dot = bytearray(34)
     dot[0] = 34
@@ -182,3 +197,4 @@ with tempfile.TemporaryDirectory() as td_bin:
     assert d.raw_sector_size == 2352 and d.data_offset == 24
     lib.cdvd_close(ctypes.byref(d))
     print("CDVD_BIN_2352_TEST_OK")
+os._exit(0)
