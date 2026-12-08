@@ -140,6 +140,8 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 320
         ));
+        final Bitmap batch9Bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+        final Runnable syncFbUi = () -> refreshFramebufferNow(preview, batch9Bmp, null);
 
         Button btnPressX = new Button(this);
         btnPressX.setText("Tekan Tombol X (Pad)");
@@ -308,6 +310,13 @@ public class MainActivity extends Activity {
                 previewH
         ));
 
+        final ImageView fbPreviewView = new ImageView(this);
+        final Bitmap fbBitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+        fbPreviewView.setImageBitmap(fbBitmap);
+        fbPreviewView.setAdjustViewBounds(true);
+        root.addView(fbPreviewView);
+        final Runnable syncFbUi = () -> refreshFramebufferNow(fbPreviewView, fbBitmap, null);
+
         Button btnPressX = new Button(this);
         btnPressX.setText("Tekan Tombol X (Pad)");
         btnPressX.setOnClickListener(v -> {
@@ -465,12 +474,6 @@ public class MainActivity extends Activity {
         };
 
         root.addView(discView);
-        final ImageView fbPreviewView = new ImageView(this);
-        final Bitmap fbBitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
-        fbPreviewView.setImageBitmap(fbBitmap);
-        fbPreviewView.setAdjustViewBounds(true);
-        root.addView(fbPreviewView);
-        final Runnable syncFbUi = () -> refreshFramebufferNow(fbPreviewView, fbBitmap, telemetryView);
         /* batch9 hook */
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -540,7 +543,7 @@ public class MainActivity extends Activity {
             fbPreviewView.invalidate();
         }
         if (telemetryView != null) {
-            telemetryView.setText(getTelemetrySnapshot());
+            telemetryView.setText(formatTelemetry("fb-sync"));
         }
     }
 }

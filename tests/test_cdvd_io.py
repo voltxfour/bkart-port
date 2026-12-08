@@ -36,6 +36,13 @@ with tempfile.TemporaryDirectory() as td:
             ("fp", ctypes.c_void_p),
             ("file_size", ctypes.c_uint64),
             ("sector_count", ctypes.c_uint32),
+            ("raw_sector_size", ctypes.c_uint32),
+            ("data_offset", ctypes.c_uint32),
+            ("is_cso", ctypes.c_int),
+            ("cso_block_size", ctypes.c_uint32),
+            ("cso_align", ctypes.c_uint8),
+            ("cso_index", ctypes.POINTER(ctypes.c_uint32)),
+            ("cso_index_count", ctypes.c_size_t),
         ]
 
     lib.cdvd_open.argtypes = [ctypes.POINTER(CdvdDisc), ctypes.c_char_p]
