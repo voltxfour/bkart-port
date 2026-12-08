@@ -16,6 +16,10 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import android.view.ViewGroup;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.widget.FrameLayout;
 import android.os.Bundle;
 import android.widget.ScrollView;
 import android.os.Handler;
@@ -292,6 +296,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ensureStoragePermissionIfNeeded();
         attachSaveLogButtonIfPossible();
         super.onCreate(savedInstanceState);
 
@@ -630,6 +635,16 @@ public class MainActivity extends Activity {
 private Bitmap activeFbBitmap;
 private TextView activeTelemetryView;
 
+    private void ensureStoragePermissionIfNeeded() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 605);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private final StringBuilder apkLogBuffer = new StringBuilder();
     private String lastSavedLogPath = "";
 
@@ -676,25 +691,43 @@ private TextView activeTelemetryView;
     private void attachSaveLogButtonIfPossible() {
         try {
             ViewGroup root = findViewById(android.R.id.content);
-            if (root != null && root.getChildCount() > 0) {
-                ViewGroup container = (root.getChildAt(0) instanceof ViewGroup)
-                    ? (ViewGroup) root.getChildAt(0)
-                    : root;
-                if (container.findViewWithTag("BTN_SAVE_APK_LOG") == null) {
-                    Button saveBtn = new Button(this);
-                    saveBtn.setTag("BTN_SAVE_APK_LOG");
-                    saveBtn.setText("Simpan Log APK");
-                    saveBtn.setOnClickListener(v -> {
-                        String res = saveApkLogToFile();
-                        appendApkLogEntry("SAVE_LOG", res);
-                        refreshFramebufferNow(activeFbView, activeFbBitmap, activeTelemetryView);
-                    });
-                    container.addView(saveBtn);
+            if (root == null) return;
+            if (root.findViewWithTag("BTN_SAVE_APK_LOG") != null) return;
+
+            Button saveBtn = new Button(this);
+            saveBtn.setTag("BTN_SAVE_APK_LOG");
+            saveBtn.setText("Simpan Log APK");
+            saveBtn.setOnClickListener(v -> {
+                ensureStoragePermissionIfNeeded();
+                String res = saveApkLogToFile();
+                lastSavedLogPath = res;
+                appendApkLogEntry("SAVE_LOG", res);
+                try {
+                    Toast.makeText(MainActivity.this, res, Toast.LENGTH_LONG).show();
+                } catch (Throwable ignored) {}
+                refreshFramebufferNow(activeFbView, activeFbBitmap, activeTelemetryView);
+            });
+
+            View first = (root.getChildCount() > 0) ? root.getChildAt(0) : null;
+            if (first instanceof LinearLayout) {
+                LinearLayout ll = (LinearLayout) first;
+                if (ll.getOrientation() == LinearLayout.HORIZONTAL) {
+                    ll.addView(saveBtn);
+                    return;
                 }
+                ll.addView(saveBtn, 0);
+                return;
             }
+
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            lp.topMargin = 12;
+            lp.leftMargin = 12;
+            root.addView(saveBtn, lp);
         } catch (Throwable ignored) {}
     }
-
 
     private String buildJalurBTelemetryLine() {
         String r59 = "";
