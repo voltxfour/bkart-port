@@ -19,17 +19,37 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private void attachBatch9Controls(final TextView statusView) {
-        if (statusView == null || !(statusView.getParent() instanceof LinearLayout)) {
+        android.view.View root = findViewById(android.R.id.content);
+        LinearLayout targetParent = null;
+        if (statusView != null && statusView.getParent() instanceof LinearLayout) {
+            targetParent = (LinearLayout) statusView.getParent();
+        } else if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) root;
+            if (vg.getChildCount() > 0 && vg.getChildAt(0) instanceof LinearLayout) {
+                targetParent = (LinearLayout) vg.getChildAt(0);
+            } else {
+                LinearLayout wrap = new LinearLayout(this);
+                wrap.setOrientation(LinearLayout.VERTICAL);
+                vg.addView(wrap, new android.view.ViewGroup.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                ));
+                targetParent = wrap;
+            }
+        }
+        if (targetParent == null || targetParent.findViewWithTag("batch9_panel") != null) {
             return;
         }
-        LinearLayout parent = (LinearLayout) statusView.getParent();
-        if (parent.findViewWithTag("batch9_panel") != null) {
-            return;
-        }
+
         LinearLayout panel = new LinearLayout(this);
         panel.setTag("batch9_panel");
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(0, 16, 0, 0);
+        panel.setPadding(16, 16, 16, 16);
+
+        final TextView padInfo = new TextView(this);
+        padInfo.setText("Batch9 Pad & Preview: siap (btn=0xffff)");
+        padInfo.setTextColor(0xFFFFFFFF);
+        panel.addView(padInfo);
 
         final ImageView preview = new ImageView(this);
         int[] px = renderPreviewArgb();
@@ -40,7 +60,7 @@ public class MainActivity extends Activity {
         }
         panel.addView(preview, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                360
+                320
         ));
 
         Button btnPressX = new Button(this);
@@ -53,7 +73,10 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            statusView.append("\nBatch9 PAD: X ditekan (0xbfff)");
+            padInfo.setText("Batch9 Pad & Preview: X ditekan (btn=0xbfff)");
+            if (statusView != null) {
+                statusView.append("\nBatch9 PAD: X ditekan (0xbfff)");
+            }
         });
         panel.addView(btnPressX);
 
@@ -67,10 +90,13 @@ public class MainActivity extends Activity {
                 bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
                 preview.setImageBitmap(bmp);
             }
-            statusView.append("\nBatch9 PAD: dilepas (0xffff)");
+            padInfo.setText("Batch9 Pad & Preview: dilepas (btn=0xffff)");
+            if (statusView != null) {
+                statusView.append("\nBatch9 PAD: dilepas (0xffff)");
+            }
         });
         panel.addView(btnRelease);
-        parent.addView(panel);
+        targetParent.addView(panel);
     }
 
     private static final int REQ_PICK_DISC = 1001;
