@@ -6,6 +6,8 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -217,6 +219,79 @@ public class MainActivity extends Activity {
             padInfo.setText("Batch10 Pad & Loop: frame stepped");
         });
         root.addView(btnStep);
+
+        Button btnLeft = new Button(this);
+        btnLeft.setText("Arah Kiri (Pad)");
+        btnLeft.setOnClickListener(v -> {
+            setPadButtonState(0xFF7F);
+            int[] updated = stepEmulatorFrame();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            padInfo.setText("Batch11 Pad & Loop: Kiri (btn=0xff7f)");
+        });
+        root.addView(btnLeft);
+
+        Button btnUp = new Button(this);
+        btnUp.setText("Arah Atas (Pad)");
+        btnUp.setOnClickListener(v -> {
+            setPadButtonState(0xFFEF);
+            int[] updated = stepEmulatorFrame();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            padInfo.setText("Batch11 Pad & Loop: Atas (btn=0xffef)");
+        });
+        root.addView(btnUp);
+
+        Button btnDown = new Button(this);
+        btnDown.setText("Arah Bawah (Pad)");
+        btnDown.setOnClickListener(v -> {
+            setPadButtonState(0xFFBF);
+            int[] updated = stepEmulatorFrame();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            padInfo.setText("Batch11 Pad & Loop: Bawah (btn=0xffbf)");
+        });
+        root.addView(btnDown);
+
+        final Handler autoHandler = new Handler(Looper.getMainLooper());
+        final boolean[] autoRunning = new boolean[]{false};
+        final Button btnAuto = new Button(this);
+        btnAuto.setText("Auto-Step Frame: OFF");
+        final Runnable autoTick = new Runnable() {
+            @Override
+            public void run() {
+                if (!autoRunning[0]) return;
+                int[] updated = stepEmulatorFrame();
+                if (updated != null && updated.length == 320 * 240) {
+                    Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                    bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                    preview.setImageBitmap(bmp);
+                }
+                padInfo.setText("Batch11 Pad & Loop: AUTO-STEP aktif");
+                autoHandler.postDelayed(this, 120L);
+            }
+        };
+        btnAuto.setOnClickListener(v -> {
+            autoRunning[0] = !autoRunning[0];
+            if (autoRunning[0]) {
+                btnAuto.setText("Auto-Step Frame: ON");
+                autoHandler.postDelayed(autoTick, 120L);
+            } else {
+                btnAuto.setText("Auto-Step Frame: OFF");
+                autoHandler.removeCallbacks(autoTick);
+                padInfo.setText("Batch11 Pad & Loop: AUTO-STEP nonaktif");
+            }
+        });
+        root.addView(btnAuto);
 
         root.addView(discView);
         /* batch9 hook */

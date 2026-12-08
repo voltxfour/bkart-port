@@ -126,12 +126,33 @@ Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
     g_frame_ticks = sync.frame_ticks;
     g_audio_samples = sync.audio_samples_queued;
 
-    /* Bit 5 (0x0020): D-Pad Right aktif-low */
+    /* Bit 4 (0x0010): Up, Bit 5 (0x0020): Right, Bit 6 (0x0040): Down, Bit 7 (0x0080): Left */
     if ((g_pad_buttons & 0x0020u) == 0u) {
         if (g_sprite_x + 40u < 296u) {
             g_sprite_x += 8u;
         } else {
             g_sprite_x = 32u;
+        }
+    }
+    if ((g_pad_buttons & 0x0080u) == 0u) {
+        if (g_sprite_x >= 40u) {
+            g_sprite_x -= 8u;
+        } else {
+            g_sprite_x = 256u;
+        }
+    }
+    if ((g_pad_buttons & 0x0010u) == 0u) {
+        if (g_sprite_y >= 40u) {
+            g_sprite_y -= 8u;
+        } else {
+            g_sprite_y = 176u;
+        }
+    }
+    if ((g_pad_buttons & 0x0040u) == 0u) {
+        if (g_sprite_y + 40u < 216u) {
+            g_sprite_y += 8u;
+        } else {
+            g_sprite_y = 32u;
         }
     }
     return render_current_preview(env);
