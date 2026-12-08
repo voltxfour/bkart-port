@@ -21,6 +21,7 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.widget.FrameLayout;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.ScrollView;
 import android.os.Handler;
@@ -693,11 +694,22 @@ private TextView activeTelemetryView;
         try {
             ViewGroup root = findViewById(android.R.id.content);
             if (root == null) return;
-            if (root.findViewWithTag("BTN_SAVE_APK_LOG") != null) return;
+
+            View existing = root.findViewWithTag("BTN_SAVE_APK_LOG");
+            if (existing instanceof Button) {
+                existing.bringToFront();
+                return;
+            }
 
             Button saveBtn = new Button(this);
             saveBtn.setTag("BTN_SAVE_APK_LOG");
             saveBtn.setText("Simpan Log APK");
+            saveBtn.setAllCaps(false);
+            saveBtn.setTextColor(Color.WHITE);
+            saveBtn.setBackgroundColor(Color.parseColor("#1E6EEB"));
+            saveBtn.setPadding(28, 16, 28, 16);
+            saveBtn.setVisibility(View.VISIBLE);
+
             saveBtn.setOnClickListener(v -> {
                 ensureStoragePermissionIfNeeded();
                 String res = saveApkLogToFile();
@@ -709,24 +721,19 @@ private TextView activeTelemetryView;
                 refreshFramebufferNow(activeFbView, activeFbBitmap, activeTelemetryView);
             });
 
-            View first = (root.getChildCount() > 0) ? root.getChildAt(0) : null;
-            if (first instanceof LinearLayout) {
-                LinearLayout ll = (LinearLayout) first;
-                if (ll.getOrientation() == LinearLayout.HORIZONTAL) {
-                    ll.addView(saveBtn);
-                    return;
-                }
-                ll.addView(saveBtn, 0);
-                return;
-            }
-
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             );
-            lp.topMargin = 12;
-            lp.leftMargin = 12;
-            root.addView(saveBtn, lp);
+            lp.gravity = Gravity.TOP | Gravity.END;
+            lp.topMargin = 24;
+            lp.rightMargin = 24;
+            saveBtn.setLayoutParams(lp);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                saveBtn.setElevation(24f);
+            }
+            root.addView(saveBtn);
+            saveBtn.bringToFront();
         } catch (Throwable ignored) {}
     }
 
