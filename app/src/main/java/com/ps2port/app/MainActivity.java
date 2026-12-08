@@ -5,7 +5,11 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.graphics.Bitmap;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
 import android.os.Bundle;
+import android.widget.ScrollView;
 import android.os.Handler;
 import android.os.Looper;
 import android.graphics.Bitmap;
@@ -272,6 +276,8 @@ public class MainActivity extends Activity {
     public native String getDiagnosticsBundle400();
     public native String getDiagnosticsBundle600();
     public native String getR5900ExecState();
+    public native String getJalurCStatus();
+    public native short[] getSpu2PcmBuffer();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 
@@ -544,23 +550,85 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { if (spu2AudioTrack != null) { spu2AudioTrack.stop(); spu2AudioTrack.release(); spu2AudioTrack = null; } } catch (Throwable ignored) {}
         if (stopAutoStepCallback != null) {
             stopAutoStepCallback.run();
         }
         super.onDestroy();
     }
 
+    private AudioTrack spu2AudioTrack;
+
+    private void ensureSpu2AudioTrack() {
+        if (spu2AudioTrack != null) return;
+        try {
+            int sampleRate = 44100;
+            int minBuf = AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            );
+            int bufSize = Math.max(minBuf, 735 * 2 * 4);
+            spu2AudioTrack = new AudioTrack.Builder()
+                .setAudioAttributes(
+                    new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setAudioFormat(
+                    new AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(bufSize)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build();
+            spu2AudioTrack.play();
+        } catch (Throwable ignored) {
+            spu2AudioTrack = null;
+        }
+    }
+
+    private void flushSpu2AudioToTrack() {
+        try {
+            ensureSpu2AudioTrack();
+            if (spu2AudioTrack != null) {
+                short[] pcm = getSpu2PcmBuffer();
+                if (pcm != null && pcm.length > 0) {
+                    spu2AudioTrack.write(pcm, 0, pcm.length, AudioTrack.WRITE_NON_BLOCKING);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void render320x240ToMainRenderer(ImageView targetView, Bitmap targetBitmap) {
+        try {
+            if (targetView == null || targetBitmap == null) return;
+            int[] fb = renderFramebuffer320x240();
+            if (fb != null && fb.length >= 320 * 240) {
+                targetBitmap.setPixels(fb, 0, 320, 0, 0, 320, 240);
+                targetView.setImageBitmap(targetBitmap);
+                targetView.invalidate();
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private String buildJalurBTelemetryLine() {
         String r59 = "";
         String b600 = "";
+        String jc = "";
         try { r59 = getR5900ExecState(); } catch (Throwable ignored) {}
         try { b600 = getDiagnosticsBundle600(); } catch (Throwable ignored) {}
-        if (r59 == null) r59 = "";
-        if (b600 == null) b600 = "";
-        return (r59 + " | " + b600).trim();
+        try { jc = getJalurCStatus(); } catch (Throwable ignored) {}
+        return (r59 + "\n" + b600 + "\n" + jc).trim();
     }
 
     private void refreshFramebufferNow(ImageView fbPreviewView, Bitmap fbBitmap, TextView telemetryView) {
+        flushSpu2AudioToTrack();
+        render320x240ToMainRenderer(fbPreviewView, fbBitmap);
         int[] px320 = renderFramebuffer320x240();
         if (px320 != null && px320.length == 320 * 240) {
             fbBitmap.setPixels(px320, 0, 320, 0, 0, 320, 240);

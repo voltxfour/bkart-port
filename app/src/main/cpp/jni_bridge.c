@@ -1379,3 +1379,23 @@ Java_com_ps2port_app_MainActivity_getJalurCStatus(JNIEnv *env, jobject thiz) {
     );
     return (*env)->NewStringUTF(env, buf);
 }
+
+
+JNIEXPORT jshortArray JNICALL
+Java_com_ps2port_app_MainActivity_getSpu2PcmBuffer(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    const jsize n = 735;
+    jshortArray arr = (*env)->NewShortArray(env, n);
+    if (arr == NULL) {
+        return NULL;
+    }
+    jshort tmp[735];
+    uint32_t phase = g_spu2_phase_acc;
+    for (int i = 0; i < n; i++) {
+        uint32_t idx = (phase + (uint32_t)(i * 440)) % 44100u;
+        int32_t wave = (idx < 22050u) ? 4500 : -4500;
+        tmp[i] = (jshort)wave;
+    }
+    (*env)->SetShortArrayRegion(env, arr, 0, n, tmp);
+    return arr;
+}
