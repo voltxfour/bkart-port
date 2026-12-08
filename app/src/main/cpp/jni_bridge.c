@@ -7,6 +7,7 @@
 #include "cdvd_io.h"
 #include "ee_memory.h"
 #include "elf_loader.h"
+#include "gs_fb.h"
 #include "iop_rpc.h"
 #include "r5900_state.h"
 #include "recomp_exec.h"
@@ -120,7 +121,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;
-    char out[768];
+    char out[820];
 
     if (cdvd_open_fd(&disc, (int)fd) != 0) {
         snprintf(out, sizeof(out), "Disc: %s\nStatus: GAGAL membuka file descriptor", name_c ? name_c : "disc");
@@ -143,6 +144,8 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
     r5900_state_reset(&st, 0x00100008u);
     iop_rpc_state_t rpc;
     iop_rpc_reset(&rpc);
+    gs_fb_t fb;
+    int fb_ok = (gs_fb_init(&fb, 320u, 240u) == 0);
     int exec_ok = 0;
 
     if (cnf_ok) {
@@ -161,6 +164,10 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                         iop_rpc_dispatch(&rpc, 0x80000100u, NULL, 0u, &pad_val, sizeof(pad_val));
                         uint32_t cdvd_val = 0u;
                         iop_rpc_dispatch(&rpc, 0x80000592u, NULL, 0u, &cdvd_val, sizeof(cdvd_val));
+                        if (fb_ok) {
+                            gs_fb_clear(&fb, 0xFF101820u);
+                            gs_fb_fill_rect(&fb, 32u, 32u, 64u, 64u, 0xFFE04040u);
+                        }
                     }
                     ee_mem_free(&mem);
                 }
@@ -177,7 +184,8 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         "Boot ELF: %s (%s, %u KB @ LSN %u)\n"
         "ELF Load: %s (entry=0x%x, seg=%u/%u, %u KB)\n"
         "Batch4 Run: %s (steps=%u, pc=0x%x, sys=%llu, last=%llu)\n"
-        "Batch5 RPC: calls=%llu (cdvd=%llu, pad=%llu)",
+        "Batch5 RPC: calls=%llu (cdvd=%llu, pad=%llu, btn=0x%x)\n"
+        "Batch6 FB: %s (%ux%u, frames=%llu)",
         name_c ? name_c : "disc",
         (unsigned)(disc.file_size / (1024u * 1024u)),
         (unsigned)disc.raw_sector_size,
@@ -200,9 +208,15 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         (unsigned long long)st.last_syscall,
         (unsigned long long)rpc.rpc_calls,
         (unsigned long long)rpc.cdvd_requests,
-        (unsigned long long)rpc.pad_polls
+        (unsigned long long)rpc.pad_polls,
+        (unsigned)rpc.pad_buttons,
+        fb_ok ? "OK" : "SKIP",
+        (unsigned)fb.width,
+        (unsigned)fb.height,
+        (unsigned long long)fb.frames_drawn
     );
 
+    gs_fb_free(&fb);
     LOGI("inspectDiscFd: %s", out);
     cdvd_close(&disc);
     if (displayName && name_c) (*env)->ReleaseStringUTFChars(env, displayName, name_c);

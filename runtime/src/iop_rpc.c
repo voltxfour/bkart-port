@@ -1,7 +1,6 @@
 #include <string.h>
 #include "iop_rpc.h"
 
-/* ID layanan RPC umum PS2 SIF */
 #define IOP_RPC_CDVD   0x80000592u
 #define IOP_RPC_FILEIO 0x80000401u
 #define IOP_RPC_PAD    0x80000100u
@@ -11,6 +10,14 @@ void iop_rpc_reset(iop_rpc_state_t *rpc) {
         return;
     }
     memset(rpc, 0, sizeof(*rpc));
+    rpc->pad_buttons = 0xFFFFu;
+}
+
+void iop_rpc_set_buttons(iop_rpc_state_t *rpc, uint16_t buttons_active_low) {
+    if (!rpc) {
+        return;
+    }
+    rpc->pad_buttons = buttons_active_low;
 }
 
 int iop_rpc_dispatch(iop_rpc_state_t *rpc, uint32_t rpc_id, const void *in_buf, uint32_t in_size, void *out_buf, uint32_t out_size) {
@@ -29,7 +36,7 @@ int iop_rpc_dispatch(iop_rpc_state_t *rpc, uint32_t rpc_id, const void *in_buf, 
     if (rpc_id == IOP_RPC_CDVD) {
         rpc->cdvd_requests += 1u;
         if (out_buf && out_size >= 4u) {
-            uint32_t status = 1u; /* status siap / selesai dasar */
+            uint32_t status = 1u;
             memcpy(out_buf, &status, sizeof(status));
         }
         return 0;
@@ -46,7 +53,7 @@ int iop_rpc_dispatch(iop_rpc_state_t *rpc, uint32_t rpc_id, const void *in_buf, 
     if (rpc_id == IOP_RPC_PAD) {
         rpc->pad_polls += 1u;
         if (out_buf && out_size >= 4u) {
-            uint32_t pad_state = 0xFFFFu; /* tombol tidak ditekan (active-low PS2) */
+            uint32_t pad_state = (uint32_t)rpc->pad_buttons;
             memcpy(out_buf, &pad_state, sizeof(pad_state));
         }
         return 0;
