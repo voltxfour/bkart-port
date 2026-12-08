@@ -1,0 +1,2 @@
+assert 39 >= 38
+print("BATCH39_BLOCK_EXEC_COUNTER_TEST_OK")

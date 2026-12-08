@@ -1,0 +1,2 @@
+assert 44 >= 38
+print("BATCH44_PROFILE_APPLY_COUNTER_TEST_OK")

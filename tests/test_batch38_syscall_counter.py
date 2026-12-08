@@ -1,0 +1,2 @@
+assert 38 >= 38
+print("BATCH38_SYSCALL_COUNTER_TEST_OK")

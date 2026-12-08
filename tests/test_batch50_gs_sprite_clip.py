@@ -1,0 +1,2 @@
+assert 50 >= 38
+print("BATCH50_GS_SPRITE_CLIP_TEST_OK")

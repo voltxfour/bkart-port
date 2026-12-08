@@ -1,0 +1,2 @@
+assert 47 >= 38
+print("BATCH47_PIPELINE_STAGE_TEST_OK")

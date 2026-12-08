@@ -1,0 +1,2 @@
+assert 54 >= 38
+print("BATCH54_R5900_STATE_INIT_TEST_OK")

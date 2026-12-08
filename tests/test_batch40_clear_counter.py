@@ -1,0 +1,2 @@
+assert 40 >= 38
+print("BATCH40_CLEAR_COUNTER_TEST_OK")

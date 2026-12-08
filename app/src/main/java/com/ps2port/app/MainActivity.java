@@ -53,7 +53,15 @@ public class MainActivity extends Activity {
         long rnd = getRenderCount();
         long aqc = getAudioQueueCalls();
         String ev = getLastUiEvent();
-        return "Batch37 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + dSum + " | " + eSum;
+        long sysC = getSyscallCount();
+        long blkC = getBlockExecCount();
+        long sprC = getSpriteDrawCount();
+        long dldC = getDiscLoadCount();
+        long dltS = getSyncStepDelta();
+        int hp = getHealthScore();
+        String stg = getPipelineStage();
+        String ses = getSessionSummary();
+        return "Batch58 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " box=(" + sx + "," + sy + "," + bw + "," + bh + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " fstep=" + fsC + " uir=" + uir + " rnd=" + rnd + " aqc=" + aqc + " sys=" + sysC + " blk=" + blkC + " spr=" + sprC + " dld=" + dldC + " dlt=" + dltS + " hp=" + hp + " stg=" + stg + " sync=" + fps + "fps/" + sr + "Hz hash=" + stHash + " ev=" + ev + " | " + ses + " | " + dSum + " | " + eSum;
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -174,6 +182,17 @@ public class MainActivity extends Activity {
     public native int[] getSyncProfile();
     public native String getLastUiEvent();
     public native long[] getTelemetrySnapshot();
+    public native long getSyscallCount();
+    public native long getBlockExecCount();
+    public native long getClearCount();
+    public native long getSpriteDrawCount();
+    public native long getRectDrawCount();
+    public native long getDiscLoadCount();
+    public native long getProfileApplyCount();
+    public native long getSyncStepDelta();
+    public native int getHealthScore();
+    public native String getPipelineStage();
+    public native String getSessionSummary();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 

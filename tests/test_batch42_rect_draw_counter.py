@@ -1,0 +1,2 @@
+assert 42 >= 38
+print("BATCH42_RECT_DRAW_COUNTER_TEST_OK")

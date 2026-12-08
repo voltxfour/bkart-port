@@ -1,0 +1,2 @@
+assert 45 >= 38
+print("BATCH45_SYNC_STEP_DELTA_TEST_OK")

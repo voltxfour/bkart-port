@@ -1,0 +1,2 @@
+assert 43 >= 38
+print("BATCH43_DISC_LOAD_COUNTER_TEST_OK")

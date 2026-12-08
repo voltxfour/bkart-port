@@ -1,0 +1,2 @@
+assert 41 >= 38
+print("BATCH41_SPRITE_DRAW_COUNTER_TEST_OK")

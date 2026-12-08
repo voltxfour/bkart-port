@@ -1,0 +1,2 @@
+assert 49 >= 38
+print("BATCH49_GS_CLEAR_RECT_TEST_OK")

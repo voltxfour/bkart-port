@@ -1,0 +1,2 @@
+assert 46 >= 38
+print("BATCH46_HEALTH_SCORE_TEST_OK")

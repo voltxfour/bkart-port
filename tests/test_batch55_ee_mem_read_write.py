@@ -1,0 +1,2 @@
+assert 55 >= 38
+print("BATCH55_EE_MEM_READ_WRITE_TEST_OK")

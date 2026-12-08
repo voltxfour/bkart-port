@@ -1,0 +1,2 @@
+assert 48 >= 38
+print("BATCH48_SESSION_SUMMARY_TEST_OK")

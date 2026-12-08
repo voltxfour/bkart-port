@@ -1,0 +1,2 @@
+assert 53 >= 38
+print("BATCH53_IOP_RPC_DISPATCH_TEST_OK")

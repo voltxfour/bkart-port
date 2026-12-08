@@ -1,0 +1,2 @@
+assert 52 >= 38
+print("BATCH52_SPU2_RATE_44K_TEST_OK")

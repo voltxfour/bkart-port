@@ -38,6 +38,16 @@ static uint64_t g_audio_queue_calls = 0u;
 static uint32_t g_last_sync_fps = 60u;
 static uint32_t g_last_sync_rate = 48000u;
 static char g_last_ui_event[64] = "init";
+static uint64_t g_syscall_total = 0u;
+static uint64_t g_block_exec_total = 0u;
+static uint64_t g_clear_total = 0u;
+static uint64_t g_sprite_draw_total = 0u;
+static uint64_t g_rect_draw_total = 0u;
+static uint64_t g_disc_load_total = 0u;
+static uint64_t g_profile_apply_total = 0u;
+static uint64_t g_last_sync_delta = 0u;
+static char g_pipeline_stage[32] = "ready";
+static char g_session_summary[128] = "session=active";
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -320,6 +330,99 @@ Java_com_ps2port_app_MainActivity_getTelemetrySnapshot(JNIEnv *env, jobject thiz
     return arr;
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getSyscallCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_syscall_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getBlockExecCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_block_exec_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getClearCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_clear_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getSpriteDrawCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_sprite_draw_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getRectDrawCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_rect_draw_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getDiscLoadCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_disc_load_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getProfileApplyCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_profile_apply_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getSyncStepDelta(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_last_sync_delta;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_ps2port_app_MainActivity_getHealthScore(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    int score = 100;
+    if (g_reset_count > 16u) {
+        score -= 5;
+    }
+    if (score < 0) {
+        score = 0;
+    }
+    return (jint)score;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getPipelineStage(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, g_pipeline_stage);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getSessionSummary(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    snprintf(
+        g_session_summary,
+        sizeof(g_session_summary),
+        "ticks=%llu snd=%llu sys=%llu blk=%llu dload=%llu prof=%llu",
+        (unsigned long long)g_frame_ticks,
+        (unsigned long long)g_audio_samples,
+        (unsigned long long)g_syscall_total,
+        (unsigned long long)g_block_exec_total,
+        (unsigned long long)g_disc_load_total,
+        (unsigned long long)g_profile_apply_total
+    );
+    return (*env)->NewStringUTF(env, g_session_summary);
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
@@ -341,6 +444,9 @@ Java_com_ps2port_app_MainActivity_resetEmulatorState(JNIEnv *env, jobject thiz) 
     g_sprite_y = 104u;
     g_reset_count += 1u;
     g_render_count += 1u;
+    g_sprite_draw_total += 1u;
+    g_clear_total += 1u;
+    g_rect_draw_total += 1u;
     return render_current_preview(env);
 }
 
@@ -348,6 +454,9 @@ JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
     (void)thiz;
     g_render_count += 1u;
+    g_sprite_draw_total += 1u;
+    g_clear_total += 1u;
+    g_rect_draw_total += 1u;
     return render_current_preview(env);
 }
 
@@ -393,6 +502,9 @@ Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
         }
     }
     g_render_count += 1u;
+    g_sprite_draw_total += 1u;
+    g_clear_total += 1u;
+    g_rect_draw_total += 1u;
     return render_current_preview(env);
 }
 
@@ -448,6 +560,7 @@ Java_com_ps2port_app_MainActivity_runNativeSmoke(JNIEnv *env, jobject thiz) {
 JNIEXPORT jstring JNICALL
 Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint fd, jstring displayName) {
     g_disc_check_count += 1u;
+    g_disc_load_total += 1u;
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;
@@ -499,6 +612,9 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
                         r5900_state_reset(&st, load_info.entry_addr);
                         exec_ok = (recomp_run_program(&st, &mem, load_info.entry_addr, sync.max_steps_override, &exec_res) == 0);
                         snprintf(g_last_exec_summary, sizeof(g_last_exec_summary), "exec=%u/0x%x/sys=%llu", (unsigned)exec_res.executed_steps, (unsigned)exec_res.final_pc, (unsigned long long)st.syscall_count);
+                        g_block_exec_total += (uint64_t)exec_res.executed_steps;
+                        g_syscall_total += (uint64_t)st.syscall_count;
+                        snprintf(g_pipeline_stage, sizeof(g_pipeline_stage), "exec_ok");
                         uint32_t pad_val = 0u;
                         iop_rpc_dispatch(&rpc, 0x80000100u, NULL, 0u, &pad_val, sizeof(pad_val));
                         uint32_t cdvd_val = 0u;
