@@ -25,6 +25,7 @@ static uint64_t g_frame_ticks = 0u;
 static uint64_t g_audio_samples = 0u;
 static uint32_t g_sprite_x = 144u;
 static uint32_t g_sprite_y = 104u;
+static char g_last_disc_summary[96] = "disc=none";
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -142,6 +143,12 @@ Java_com_ps2port_app_MainActivity_getRunCounters(JNIEnv *env, jobject thiz) {
         (*env)->SetLongArrayRegion(env, arr, 0, 3, tmp);
     }
     return arr;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getDiscSummary(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, g_last_disc_summary);
 }
 
 JNIEXPORT jintArray JNICALL
@@ -336,6 +343,7 @@ Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint 
         }
     }
 
+    snprintf(g_last_disc_summary, sizeof(g_last_disc_summary), "%s (%s)", name_c ? name_c : "disc", elf_name[0] ? elf_name : "no-cnf");
     snprintf(
         out,
         sizeof(out),
