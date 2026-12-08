@@ -30,6 +30,7 @@ static char g_last_exec_summary[96] = "exec=idle";
 static uint64_t g_reset_count = 0u;
 static uint64_t g_autostep_ticks = 0u;
 static uint64_t g_pad_press_count = 0u;
+static uint64_t g_disc_check_count = 0u;
 
 static void parse_boot_elf_name(const char *cnf_text, char *out_name, size_t cap) {
     out_name[0] = '\0';
@@ -190,6 +191,13 @@ Java_com_ps2port_app_MainActivity_getPadPressCount(JNIEnv *env, jobject thiz) {
     return (jlong)g_pad_press_count;
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getDiscCheckCount(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)g_disc_check_count;
+}
+
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
     (void)thiz;
@@ -313,6 +321,7 @@ Java_com_ps2port_app_MainActivity_runNativeSmoke(JNIEnv *env, jobject thiz) {
 
 JNIEXPORT jstring JNICALL
 Java_com_ps2port_app_MainActivity_inspectDiscFd(JNIEnv *env, jobject thiz, jint fd, jstring displayName) {
+    g_disc_check_count += 1u;
     (void)thiz;
     const char *name_c = displayName ? (*env)->GetStringUTFChars(env, displayName, NULL) : "disc";
     cdvd_disc_t disc;

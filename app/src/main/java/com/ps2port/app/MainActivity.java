@@ -39,7 +39,8 @@ public class MainActivity extends Activity {
         long rstC = getResetCount();
         long autoC = getAutoStepCount();
         long padC = getPadPressCount();
-        return "Batch23 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " | " + dSum + " | " + eSum;
+        long dChk = getDiscCheckCount();
+        return "Batch24 " + label + " [" + btnHex + "] | tick=" + tk + " snd=" + snd + " pos=(" + sx + "," + sy + ") rpc=" + rpcC + " drw=" + drwC + " prim=" + prmC + " rst=" + rstC + " auto=" + autoC + " pad=" + padC + " dchk=" + dChk + " | " + dSum + " | " + eSum;
     }
 
     private void attachBatch9Controls(final TextView statusView) {
@@ -149,6 +150,7 @@ public class MainActivity extends Activity {
     public native long getAutoStepCount();
     public native void recordAutoStepTick();
     public native long getPadPressCount();
+    public native long getDiscCheckCount();
     public native int[] getSpriteCoords();
     public native int[] resetEmulatorState();
 
