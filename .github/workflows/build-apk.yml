@@ -1,25 +1,65 @@
 name: build-apk
+
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
+env:
+  NDK_VERSION: 26.1.10909125   # NDK default AGP 8.5 (developer.android.com)
+
 jobs:
-  build:
+  runtime-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+
+      - name: Install NDK (pinned)
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" > /dev/null
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Point aarch64-linux-android-clang to NDK toolchain
+        run: |
+          CLANG_DIR="$ANDROID_HOME/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "$CLANG_DIR" >> "$GITHUB_PATH"
+          aarch64-linux-android-clang --version
+
+      - name: Run all batch tests (1-200 + core suites)
+        run: bash run_tests.sh
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Install NDK (pinned) + accept licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" > /dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.7'
+          cache-read-only: false
+
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.7 --no-daemon
+
       - name: Build debug APK
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
       - uses: actions/upload-artifact@v5
         with:
           name: ps2-port-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
