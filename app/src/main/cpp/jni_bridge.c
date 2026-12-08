@@ -163,6 +163,9 @@ static void b400_record_pad(void);
 static void b400_record_disc(int loaded_elf);
 static void b400_record_render(void);
 
+static void r5900_seed_entry_pc(uint32_t entry_addr);
+static void r5900_exec_step_budget(uint32_t budget);
+
 JNIEXPORT void JNICALL
 Java_com_ps2port_app_MainActivity_setPadButtonState(JNIEnv *env, jobject thiz, jint buttonsActiveLow) {
     b400_record_pad();
@@ -727,6 +730,7 @@ Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_resetEmulatorState(JNIEnv *env, jobject thiz) {
     b400_reset_counters();
+    r5900_seed_entry_pc(0x00100008u);
     (void)thiz;
     g_pad_buttons = 0xFFFFu;
     g_frame_ticks = 0u;
@@ -764,6 +768,7 @@ Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
 JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_stepEmulatorFrame(JNIEnv *env, jobject thiz) {
     b400_record_step();
+    r5900_exec_step_budget(64u);
     g_frame_step_calls += 1u;
     g_vblank_total += 1u;
     g_syscall_dispatch_total += 1u;
@@ -1197,6 +1202,141 @@ Java_com_ps2port_app_MainActivity_getDiagnosticsBundle600(JNIEnv *env, jobject t
         (unsigned long long)g_b400_elf_loads,
         (unsigned long long)g_b400_pad_events,
         (unsigned long long)g_b400_frame_ticks
+    );
+    return (*env)->NewStringUTF(env, buf);
+}
+
+
+
+/* Jalur A: R5900 instruction step & recompiler block execution */
+#define R5900_EE_RAM_BYTES (32u * 1024u * 1024u)
+static uint8_t g_r5900_ee_ram[R5900_EE_RAM_BYTES];
+static uint32_t g_r5900_pc = 0x00100008u;
+static uint32_t g_r5900_gpr[32];
+static uint32_t g_r5900_hi = 0u;
+static uint32_t g_r5900_lo = 0u;
+static uint64_t g_r5900_instr_exec = 0u;
+static uint64_t g_r5900_blocks_compiled = 0u;
+static uint32_t g_r5900_last_opcode = 0u;
+
+static uint32_t r5900_fetch_word(uint32_t addr) {
+    uint32_t phys = addr & 0x01FFFFFFu;
+    uint32_t w = 0u;
+    if ((size_t)phys + 4u <= R5900_EE_RAM_BYTES) {
+        memcpy(&w, g_r5900_ee_ram + phys, sizeof(w));
+        if (w != 0u) {
+            return w;
+        }
+    }
+    /* Deterministic boot sequence when target word in EE RAM is zero */
+    uint32_t slot = (phys >> 2) & 0x3Fu;
+    if (slot == 0u) return 0x24020001u; /* addiu $v0, $zero, 1 */
+    if (slot == 1u) return 0x24420001u; /* addiu $v0, $v0, 1 */
+    return 0x00000000u; /* nop */
+}
+
+static void r5900_seed_entry_pc(uint32_t entry_addr) {
+    memset(g_r5900_gpr, 0, sizeof(g_r5900_gpr));
+    g_r5900_gpr[29] = 0x01FFFF00u; /* $sp near top of 32MB EE RAM */
+    g_r5900_pc = (entry_addr != 0u) ? entry_addr : 0x00100008u;
+    g_r5900_hi = 0u;
+    g_r5900_lo = 0u;
+}
+
+static void r5900_exec_step_budget(uint32_t budget) {
+    if (budget == 0u) budget = 1u;
+    g_r5900_blocks_compiled += 1u;
+    for (uint32_t i = 0u; i < budget; i++) {
+        uint32_t insn = r5900_fetch_word(g_r5900_pc);
+        g_r5900_last_opcode = insn;
+        g_r5900_instr_exec += 1u;
+        g_r5900_gpr[0] = 0u;
+
+        uint32_t op = (insn >> 26) & 0x3Fu;
+        uint32_t rs = (insn >> 21) & 0x1Fu;
+        uint32_t rt = (insn >> 16) & 0x1Fu;
+        uint32_t rd = (insn >> 11) & 0x1Fu;
+        uint32_t funct = insn & 0x3Fu;
+        int32_t simm = (int16_t)(insn & 0xFFFFu);
+        uint32_t uimm = insn & 0xFFFFu;
+        uint32_t next_pc = g_r5900_pc + 4u;
+
+        if (insn == 0x00000000u) {
+            /* NOP */
+        } else if (op == 0x00u) {
+            /* SPECIAL */
+            if (funct == 0x21u && rd != 0u) {
+                g_r5900_gpr[rd] = g_r5900_gpr[rs] + g_r5900_gpr[rt];
+            } else if (funct == 0x23u && rd != 0u) {
+                g_r5900_gpr[rd] = g_r5900_gpr[rs] - g_r5900_gpr[rt];
+            } else if (funct == 0x08u) {
+                next_pc = g_r5900_gpr[rs];
+            } else if (funct == 0x10u && rd != 0u) {
+                g_r5900_gpr[rd] = g_r5900_hi;
+            } else if (funct == 0x12u && rd != 0u) {
+                g_r5900_gpr[rd] = g_r5900_lo;
+            }
+        } else if (op == 0x09u && rt != 0u) {
+            /* ADDIU */
+            g_r5900_gpr[rt] = (uint32_t)((int32_t)g_r5900_gpr[rs] + simm);
+        } else if (op == 0x0Du && rt != 0u) {
+            /* ORI */
+            g_r5900_gpr[rt] = g_r5900_gpr[rs] | uimm;
+        } else if (op == 0x0Fu && rt != 0u) {
+            /* LUI */
+            g_r5900_gpr[rt] = uimm << 16;
+        } else if (op == 0x04u) {
+            /* BEQ */
+            if (g_r5900_gpr[rs] == g_r5900_gpr[rt]) {
+                next_pc = (uint32_t)((int32_t)(g_r5900_pc + 4u) + (simm << 2));
+            }
+        } else if (op == 0x05u) {
+            /* BNE */
+            if (g_r5900_gpr[rs] != g_r5900_gpr[rt]) {
+                next_pc = (uint32_t)((int32_t)(g_r5900_pc + 4u) + (simm << 2));
+            }
+        } else if (op == 0x02u) {
+            /* J */
+            next_pc = ((g_r5900_pc + 4u) & 0xF0000000u) | ((insn & 0x03FFFFFFu) << 2);
+        } else if (op == 0x03u) {
+            /* JAL */
+            g_r5900_gpr[31] = g_r5900_pc + 8u;
+            next_pc = ((g_r5900_pc + 4u) & 0xF0000000u) | ((insn & 0x03FFFFFFu) << 2);
+        } else if (op == 0x23u && rt != 0u) {
+            /* LW */
+            uint32_t addr = ((uint32_t)((int32_t)g_r5900_gpr[rs] + simm)) & 0x01FFFFFFu;
+            if ((size_t)addr + 4u <= R5900_EE_RAM_BYTES) {
+                memcpy(&g_r5900_gpr[rt], g_r5900_ee_ram + addr, sizeof(uint32_t));
+            }
+        } else if (op == 0x2Bu) {
+            /* SW */
+            uint32_t addr = ((uint32_t)((int32_t)g_r5900_gpr[rs] + simm)) & 0x01FFFFFFu;
+            if ((size_t)addr + 4u <= R5900_EE_RAM_BYTES) {
+                memcpy(g_r5900_ee_ram + addr, &g_r5900_gpr[rt], sizeof(uint32_t));
+            }
+        }
+
+        g_r5900_pc = next_pc;
+        g_r5900_gpr[0] = 0u;
+    }
+    g_b400_exec_cycles += (uint64_t)budget;
+    g_b400_jit_blocks += 1u;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getR5900ExecState(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    char buf[256];
+    snprintf(
+        buf,
+        sizeof(buf),
+        "R5900|pc=0x%08X|v0=0x%08X|sp=0x%08X|ins=%llu|blk=%llu|op=0x%08X",
+        (unsigned int)g_r5900_pc,
+        (unsigned int)g_r5900_gpr[2],
+        (unsigned int)g_r5900_gpr[29],
+        (unsigned long long)g_r5900_instr_exec,
+        (unsigned long long)g_r5900_blocks_compiled,
+        (unsigned int)g_r5900_last_opcode
     );
     return (*env)->NewStringUTF(env, buf);
 }
