@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
     public native int[] stepEmulatorFrame();
     public native long getFrameTick();
     public native int[] getSpriteCoords();
+    public native int[] resetEmulatorState();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -304,6 +305,19 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(btnAuto);
+
+        Button btnReset = new Button(this);
+        btnReset.setText("Reset Pad & Pos");
+        btnReset.setOnClickListener(v -> {
+            int[] resetPx = resetEmulatorState();
+            if (resetPx != null && resetPx.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(resetPx, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            padInfo.setText(formatTelemetry("RESET (0xffff)"));
+        });
+        root.addView(btnReset);
 
         root.addView(discView);
         /* batch9 hook */

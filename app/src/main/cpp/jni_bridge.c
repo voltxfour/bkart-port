@@ -128,6 +128,17 @@ Java_com_ps2port_app_MainActivity_getSpriteCoords(JNIEnv *env, jobject thiz) {
 }
 
 JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_resetEmulatorState(JNIEnv *env, jobject thiz) {
+    (void)thiz;
+    g_pad_buttons = 0xFFFFu;
+    g_frame_ticks = 0u;
+    g_audio_samples = 0u;
+    g_sprite_x = 144u;
+    g_sprite_y = 104u;
+    return render_current_preview(env);
+}
+
+JNIEXPORT jintArray JNICALL
 Java_com_ps2port_app_MainActivity_renderPreviewArgb(JNIEnv *env, jobject thiz) {
     (void)thiz;
     return render_current_preview(env);
