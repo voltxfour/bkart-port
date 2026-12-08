@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 
+public class MainActivity extends Activity {
     private void attachBatch9Controls(final TextView statusView) {
         if (statusView == null || !(statusView.getParent() instanceof LinearLayout)) {
             return;
@@ -30,7 +31,7 @@ import android.widget.TextView;
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(0, 16, 0, 0);
 
-        ImageView preview = new ImageView(this);
+        final ImageView preview = new ImageView(this);
         int[] px = renderPreviewArgb();
         if (px != null && px.length == 320 * 240) {
             Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
@@ -72,7 +73,6 @@ import android.widget.TextView;
         parent.addView(panel);
     }
 
-public class MainActivity extends Activity {
     private static final int REQ_PICK_DISC = 1001;
 
     static {
