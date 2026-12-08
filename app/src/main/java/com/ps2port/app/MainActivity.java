@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
@@ -140,9 +141,61 @@ public class MainActivity extends Activity {
 
         root.addView(statusView);
         root.addView(pickBtn);
+
+        final TextView padInfo = new TextView(this);
+        padInfo.setText("Batch9 Pad & Preview: siap (btn=0xffff)");
+        padInfo.setTextColor(0xFFFFFFFF);
+        padInfo.setGravity(Gravity.CENTER);
+        padInfo.setPadding(0, pad / 2, 0, pad / 4);
+        root.addView(padInfo);
+
+        final ImageView preview = new ImageView(this);
+        int[] px = renderPreviewArgb();
+        if (px != null && px.length == 320 * 240) {
+            Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+            bmp.setPixels(px, 0, 320, 0, 0, 320, 240);
+            preview.setImageBitmap(bmp);
+        }
+        int previewH = (int) (180 * getResources().getDisplayMetrics().density);
+        root.addView(preview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                previewH
+        ));
+
+        Button btnPressX = new Button(this);
+        btnPressX.setText("Tekan Tombol X (Pad)");
+        btnPressX.setOnClickListener(v -> {
+            setPadButtonState(0xBFFF);
+            int[] updated = renderPreviewArgb();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            padInfo.setText("Batch9 Pad & Preview: X ditekan (btn=0xbfff)");
+        });
+        root.addView(btnPressX);
+
+        Button btnRelease = new Button(this);
+        btnRelease.setText("Lepas Tombol Pad");
+        btnRelease.setOnClickListener(v -> {
+            setPadButtonState(0xFFFF);
+            int[] updated = renderPreviewArgb();
+            if (updated != null && updated.length == 320 * 240) {
+                Bitmap bmp = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+                bmp.setPixels(updated, 0, 320, 0, 0, 320, 240);
+                preview.setImageBitmap(bmp);
+            }
+            padInfo.setText("Batch9 Pad & Preview: dilepas (0xffff)");
+        });
+        root.addView(btnRelease);
+
         root.addView(discView);
         /* batch9 hook */
-        setContentView(root);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(root);
+        setContentView(scroll);
     }
 
     private void openDiscPicker() {
