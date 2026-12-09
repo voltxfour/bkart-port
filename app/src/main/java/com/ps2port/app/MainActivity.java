@@ -714,7 +714,7 @@ private TextView activeTelemetryView;
             android.widget.Button saveBtn = new android.widget.Button(this);
             saveBtn.setTag("BTN_SAVE_APK_LOG");
             saveBtn.setText("Simpan Log APK");
-            saveBtn.setOnClickListener(v -> { pollPadRealtimeIfPossible(); saveApkLogToFile(); });
+            saveBtn.setOnClickListener(v -> { pollPadRealtimeIfPossible(); trimApkLogBufferIfNeeded(); saveApkLogToFile(); });
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -738,6 +738,7 @@ private TextView activeTelemetryView;
         return sb.toString();
     }
 
+    private void trimApkLogBufferIfNeededCallGuard() { trimApkLogBufferIfNeeded(); }
     private void saveApkLogToFile() {
         String ts = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date());
         String fileName = "ps2_port_log_" + ts + ".txt";
@@ -908,6 +909,17 @@ private TextView activeTelemetryView;
             }
         }
         return super.onKeyUp(keyCode, event);
+    }
+
+
+    private void trimApkLogBufferIfNeeded() {
+        try {
+            if (apkLogBuffer != null && apkLogBuffer.length() > 8192) {
+                int cut = apkLogBuffer.length() - 4096;
+                apkLogBuffer.delete(0, cut);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
 }
