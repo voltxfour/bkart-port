@@ -724,4 +724,133 @@ private TextView activeTelemetryView;
 
     }
     }
+
+    private void saveApkLogToFile() {
+        String ts = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date());
+        String fileName = "ps2_port_log_" + ts + ".txt";
+
+        StringBuilder content = new StringBuilder();
+        content.append("=== PS2PORT APK LOG ===\n");
+        content.append("timestamp=").append(ts).append("\n");
+        try {
+            String jalurSummary = buildJalurBTelemetryLine();
+            if (jalurSummary != null && !jalurSummary.isEmpty()) {
+                content.append(jalurSummary).append("\n");
+            }
+        } catch (Throwable t) {
+            content.append("jalur_b_err=").append(t.getMessage()).append("\n");
+        }
+        try {
+            if (apkLogBuffer != null && apkLogBuffer.length() > 0) {
+                content.append("--- BUFFER ---\n");
+                content.append(apkLogBuffer.toString()).append("\n");
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            android.view.View root = findViewById(android.R.id.content);
+            if (root != null) {
+                java.util.List<String> texts = new java.util.ArrayList<>();
+                collectTextViews(root, texts);
+                if (!texts.isEmpty()) {
+                    content.append("--- UI_TELEMETRY ---\n");
+                    for (String line : texts) {
+                        content.append(line).append("\n");
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        String payload = content.toString();
+        if (payload.trim().isEmpty()) {
+            payload = "PS2PORT_EMPTY_FALLBACK ts=" + ts + "\n";
+        }
+
+        java.util.List<java.io.File> targets = new java.util.ArrayList<>();
+        targets.add(new java.io.File("/sdcard/ps2port", fileName));
+        try {
+            java.io.File dlDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+            if (dlDir != null) {
+                targets.add(new java.io.File(new java.io.File(dlDir, "ps2port"), fileName));
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            java.io.File extFiles = getExternalFilesDir("ps2port");
+            if (extFiles != null) {
+                targets.add(new java.io.File(extFiles, fileName));
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            java.io.File intDir = new java.io.File(getFilesDir(), "ps2port");
+            targets.add(new java.io.File(intDir, fileName));
+        } catch (Throwable ignored) {
+        }
+
+        java.util.List<String> savedPaths = new java.util.ArrayList<>();
+        java.util.List<String> errors = new java.util.ArrayList<>();
+
+        for (java.io.File outFile : targets) {
+            try {
+                java.io.File parent = outFile.getParentFile();
+                if (parent != null && !parent.exists()) {
+                    parent.mkdirs();
+                }
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile, false)) {
+                    byte[] bytes = payload.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    fos.write(bytes);
+                    fos.flush();
+                }
+                if (outFile.exists() && outFile.length() > 0) {
+                    savedPaths.add(outFile.getAbsolutePath() + " (" + outFile.length() + "B)");
+                } else {
+                    errors.add(outFile.getAbsolutePath() + ":0B");
+                }
+            } catch (Throwable e) {
+                String msg = e.getClass().getSimpleName() + ":" + (e.getMessage() != null ? e.getMessage() : "err");
+                errors.add(outFile.getAbsolutePath() + "->" + msg);
+            }
+        }
+
+        final String toastMsg;
+        if (!savedPaths.isEmpty()) {
+            toastMsg = "LOG_OK: " + String.join(" | ", savedPaths);
+        } else {
+            toastMsg = "LOG_ERR: " + String.join(" | ", errors);
+        }
+
+        try {
+            if (apkLogBuffer != null) {
+                apkLogBuffer.append(toastMsg).append("\n");
+            }
+        } catch (Throwable ignored) {
+        }
+
+        runOnUiThread(() -> {
+            try {
+                android.widget.Toast.makeText(MainActivity.this, toastMsg, android.widget.Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    private void collectTextViews(android.view.View v, java.util.List<String> out) {
+        if (v == null || out.size() >= 30) return;
+        if (v instanceof android.widget.TextView && !(v instanceof android.widget.Button)) {
+            CharSequence cs = ((android.widget.TextView) v).getText();
+            if (cs != null) {
+                String s = cs.toString().trim();
+                if (!s.isEmpty()) {
+                    out.add(s.replace('\n', ' '));
+                }
+            }
+        } else if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) v;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                collectTextViews(vg.getChildAt(i), out);
+            }
+        }
+    }
 }
