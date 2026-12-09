@@ -729,6 +729,17 @@ private TextView activeTelemetryView;
 
     
 
+    
+
+    
+
+    
+
+    
+
+    
+
+
     private void refreshFramebufferNow(android.widget.ImageView view, android.graphics.Bitmap bmp, Object unused) {
         if (view == null) return;
         if (bmp != null) {
