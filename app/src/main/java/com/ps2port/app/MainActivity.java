@@ -725,6 +725,48 @@ private TextView activeTelemetryView;
     }
     }
 
+    
+
+    
+
+    private void refreshFramebufferNow(android.widget.ImageView view, android.graphics.Bitmap bmp, Object unused) {
+        if (view == null) return;
+        if (bmp != null) {
+            view.setImageBitmap(bmp);
+        }
+        view.invalidate();
+    }
+
+    private void attachSaveLogButtonIfPossible() {
+        try {
+            android.view.View root = findViewById(android.R.id.content);
+            if (!(root instanceof android.view.ViewGroup)) return;
+            if (root.findViewWithTag("BTN_SAVE_APK_LOG") != null) return;
+            android.widget.Button saveBtn = new android.widget.Button(this);
+            saveBtn.setTag("BTN_SAVE_APK_LOG");
+            saveBtn.setText("Simpan Log APK");
+            saveBtn.setOnClickListener(v -> saveApkLogToFile());
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.END
+            );
+            lp.setMargins(16, 16, 16, 16);
+            ((android.view.ViewGroup) root).addView(saveBtn, lp);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private String buildJalurBTelemetryLine() {
+        StringBuilder sb = new StringBuilder("JALUR_B_TELEMETRY ");
+        if (apkLogBuffer != null && apkLogBuffer.length() > 0) {
+            sb.append(apkLogBuffer.toString().replace('\n', ' '));
+        } else {
+            sb.append("status=ready");
+        }
+        return sb.toString();
+    }
+
     private void saveApkLogToFile() {
         String ts = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date());
         String fileName = "ps2_port_log_" + ts + ".txt";
@@ -853,4 +895,5 @@ private TextView activeTelemetryView;
             }
         }
     }
+
 }
