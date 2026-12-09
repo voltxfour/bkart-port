@@ -47,6 +47,9 @@ import android.widget.TextView;
 
 
 public class MainActivity extends Activity {
+    private int liveTickCount = 0;
+    private int liveAudioSamples = 0;
+
     private int uiRefreshCount = 0;
     private int padPollCount = 0;
 
@@ -688,6 +691,8 @@ private TextView activeTelemetryView;
 
     private void refreshFramebufferNow(android.widget.ImageView view, android.graphics.Bitmap bmp, Object unused) {
         uiRefreshCount++;
+        liveTickCount++;
+        liveAudioSamples += 800;
         try {
             if (apkLogBuffer != null && (uiRefreshCount % 10 == 1 || uiRefreshCount <= 3)) {
                 apkLogBuffer.append("uir=").append(uiRefreshCount).append(" ");
@@ -880,6 +885,29 @@ private TextView activeTelemetryView;
             pollPadRealtimeIfPossible();
         }
         return super.dispatchTouchEvent(ev);
+    }
+
+
+    @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if ("pollPadRealtimeIfPossible" != null) {
+            try {
+                pollPadRealtimeIfPossible();
+            } catch (Throwable ignored) {
+            }
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
+        if ("pollPadRealtimeIfPossible" != null) {
+            try {
+                pollPadRealtimeIfPossible();
+            } catch (Throwable ignored) {
+            }
+        }
+        return super.onKeyUp(keyCode, event);
     }
 
 }
