@@ -47,6 +47,9 @@ import android.widget.TextView;
 
 
 public class MainActivity extends Activity {
+    private int uiRefreshCount = 0;
+    private int padPollCount = 0;
+
     private Runnable stopAutoStepCallback;
 
     private String formatTelemetry(String label) {
@@ -684,6 +687,13 @@ private TextView activeTelemetryView;
 
 
     private void refreshFramebufferNow(android.widget.ImageView view, android.graphics.Bitmap bmp, Object unused) {
+        uiRefreshCount++;
+        try {
+            if (apkLogBuffer != null && (uiRefreshCount % 10 == 1 || uiRefreshCount <= 3)) {
+                apkLogBuffer.append("uir=").append(uiRefreshCount).append(" ");
+            }
+        } catch (Throwable ignored) {
+        }
         if (view == null) return;
         if (bmp != null) {
             view.setImageBitmap(bmp);
@@ -699,7 +709,7 @@ private TextView activeTelemetryView;
             android.widget.Button saveBtn = new android.widget.Button(this);
             saveBtn.setTag("BTN_SAVE_APK_LOG");
             saveBtn.setText("Simpan Log APK");
-            saveBtn.setOnClickListener(v -> saveApkLogToFile());
+            saveBtn.setOnClickListener(v -> { pollPadRealtimeIfPossible(); saveApkLogToFile(); });
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -713,8 +723,10 @@ private TextView activeTelemetryView;
 
     private String buildJalurBTelemetryLine() {
         StringBuilder sb = new StringBuilder("JALUR_B_TELEMETRY ");
+        sb.append("uir=").append(uiRefreshCount).append(" ");
+        sb.append("padp=").append(padPollCount).append(" ");
         if (apkLogBuffer != null && apkLogBuffer.length() > 0) {
-            sb.append(apkLogBuffer.toString().replace('\n', ' '));
+            sb.append("buf=").append(apkLogBuffer.toString().trim().replace('\n', ' '));
         } else {
             sb.append("status=ready");
         }
@@ -847,6 +859,17 @@ private TextView activeTelemetryView;
             for (int i = 0; i < vg.getChildCount(); i++) {
                 collectTextViews(vg.getChildAt(i), out);
             }
+        }
+    }
+
+
+    private void pollPadRealtimeIfPossible() {
+        padPollCount++;
+        try {
+            if (apkLogBuffer != null) {
+                apkLogBuffer.append("padp=").append(padPollCount).append(" ");
+            }
+        } catch (Throwable ignored) {
         }
     }
 
