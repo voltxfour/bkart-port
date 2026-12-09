@@ -667,63 +667,6 @@ private TextView activeTelemetryView;
         } catch (Throwable ignored) {}
     }
 
-    private String saveApkLogToFile() {
-        // Simpan Log APK
-        try {
-            String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-            String fileName = "ps2_port_log_" + stamp + ".txt";
-            String payload = apkLogBuffer.length() > 0 ? apkLogBuffer.toString() : buildJalurBTelemetryLine();
-            byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                try {
-                    ContentResolver resolver = getContentResolver();
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
-                    values.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
-                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ps2port");
-                    Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri != null) {
-                        try (OutputStream os = resolver.openOutputStream(uri)) {
-                            if (os != null) {
-                                os.write(bytes);
-                                os.flush();
-                                return "LOG_SAVED:Download/ps2port/" + fileName;
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {}
-            }
-
-            File sdDir = new File("/sdcard/ps2port");
-            if (sdDir.exists() || sdDir.mkdirs()) {
-                File outFile = new File(sdDir, fileName);
-                try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                    fos.write(bytes);
-                    fos.flush();
-                    return "LOG_SAVED:" + outFile.getAbsolutePath();
-                } catch (Throwable ignored) {}
-            }
-
-            File baseDir = getExternalFilesDir(null);
-            if (baseDir == null) {
-                baseDir = getFilesDir();
-            }
-            File fallbackDir = new File(baseDir, "logs");
-            if (!fallbackDir.exists() && !fallbackDir.mkdirs()) {
-                return "LOG_ERR_DIR";
-            }
-            File outFile = new File(fallbackDir, fileName);
-            try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                fos.write(bytes);
-                fos.flush();
-                return "LOG_SAVED:" + outFile.getAbsolutePath();
-            }
-        } catch (Throwable t) {
-            return "LOG_ERR:" + t.getMessage();
-
-    }
-    }
 
     
 
