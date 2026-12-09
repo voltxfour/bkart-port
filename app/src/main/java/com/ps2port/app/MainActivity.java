@@ -873,4 +873,13 @@ private TextView activeTelemetryView;
         }
     }
 
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        if (ev != null && (ev.getAction() == android.view.MotionEvent.ACTION_DOWN || ev.getAction() == android.view.MotionEvent.ACTION_MOVE)) {
+            pollPadRealtimeIfPossible();
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
 }
