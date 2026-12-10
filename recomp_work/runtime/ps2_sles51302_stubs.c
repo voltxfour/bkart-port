@@ -24,7 +24,6 @@ void ps2_rt_shutdown(ps2_runtime_ctx_t *ctx) {
     ctx->ee_mem_size = 0;
 }
 
-/* Normalisasi path PS2 (mis. cdrom0:\PATH\FILE.BIN;1 atau /path) ke direktori ekstrak host */
 int ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path, char *out_buf, size_t out_sz) {
     const char *p = ps2_path;
     if (!ctx || !ps2_path || !out_buf || out_sz == 0) return -1;
@@ -41,7 +40,7 @@ int ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path,
     size_t idx = 0;
     while (*p && idx + 1 < sizeof(rel)) {
         char c = *p++;
-        if (c == ';') break; /* buang versi ISO9660 seperti ;1 */
+        if (c == ';') break;
         if (c == '\\') c = '/';
         rel[idx++] = c;
     }
@@ -53,6 +52,6 @@ int ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path,
 
 void ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
     (void)ctx;
-    /* Placeholder syscall handler: catat kode syscall yang dipanggil saat boot/loop */
-    fprintf(stderr, "[ps2_rt] syscall code=%u (0x%x)\n", sys_code, sys_code);
+    int32_t signed_code = (int32_t)(int16_t)(sys_code & 0xFFFFu);
+    fprintf(stderr, "[ps2_rt] syscall code=%d (raw=0x%x)\n", signed_code, sys_code);
 }
