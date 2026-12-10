@@ -18,8 +18,8 @@ int main(void) {
     }
 
     int rc0 = ps2_rt_load_seg0(&rt, "cdrom0:\\SLES_513.02;1");
-    int rcmips = ps2_rt_step_mips(&rt, 16384u);
-    dump_words(&rt, 0x0010aa80u, 24u);
+    int rcmips = ps2_rt_step_mips(&rt, 65536u);
+    dump_words(&rt, 0x0010ab20u, 8u);
     printf("regs: v0=0x%08x s0=0x%08x s1=0x%08x s2=0x%08x s3=0x%08x sp=0x%08x ra=0x%08x\n",
            rt.gpr[2], rt.gpr[16], rt.gpr[17], rt.gpr[18], rt.gpr[19], rt.gpr[29], rt.gpr[31]);
 
