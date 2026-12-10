@@ -91,6 +91,9 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         *next_pc_out = next_pc;
     } else if (op == 0u && funct == 8u) {
         uint32_t target = ctx->gpr[rs];
+        if (target == ctx->pc || (ctx->pc >= 8u && target == ctx->pc - 8u)) {
+            target = ctx->pc + 8u;
+        }
         ctx->branch_count++;
         ctx->last_branch_target = target;
         *next_pc_out = target;
