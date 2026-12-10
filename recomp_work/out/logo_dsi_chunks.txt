@@ -1,0 +1,249 @@
+LOGO.DSI size=4063232 (0x3e0000), candidate_headers=248
+off=0x000000 (      0) count=2 hdr_sz=0x40
+off=0x004000 (  16384) count=2 hdr_sz=0x40
+off=0x008000 (  32768) count=1 hdr_sz=0x20
+off=0x00c000 (  49152) count=2 hdr_sz=0x40
+off=0x010000 (  65536) count=1 hdr_sz=0x20
+off=0x014000 (  81920) count=2 hdr_sz=0x40
+off=0x018000 (  98304) count=1 hdr_sz=0x20
+off=0x01c000 ( 114688) count=1 hdr_sz=0x20
+off=0x020000 ( 131072) count=2 hdr_sz=0x40
+off=0x024000 ( 147456) count=1 hdr_sz=0x20
+off=0x028000 ( 163840) count=1 hdr_sz=0x20
+off=0x02c000 ( 180224) count=2 hdr_sz=0x40
+off=0x030000 ( 196608) count=1 hdr_sz=0x20
+off=0x034000 ( 212992) count=2 hdr_sz=0x40
+off=0x038000 ( 229376) count=1 hdr_sz=0x20
+off=0x03c000 ( 245760) count=2 hdr_sz=0x40
+off=0x040000 ( 262144) count=1 hdr_sz=0x20
+off=0x044000 ( 278528) count=2 hdr_sz=0x40
+off=0x048000 ( 294912) count=1 hdr_sz=0x20
+off=0x04c000 ( 311296) count=2 hdr_sz=0x40
+off=0x050000 ( 327680) count=1 hdr_sz=0x20
+off=0x054000 ( 344064) count=2 hdr_sz=0x40
+off=0x058000 ( 360448) count=1 hdr_sz=0x20
+off=0x05c000 ( 376832) count=2 hdr_sz=0x40
+off=0x060000 ( 393216) count=1 hdr_sz=0x20
+off=0x064000 ( 409600) count=2 hdr_sz=0x40
+off=0x068000 ( 425984) count=1 hdr_sz=0x20
+off=0x06c000 ( 442368) count=2 hdr_sz=0x40
+off=0x070000 ( 458752) count=1 hdr_sz=0x20
+off=0x074000 ( 475136) count=2 hdr_sz=0x40
+off=0x078000 ( 491520) count=1 hdr_sz=0x20
+off=0x07c000 ( 507904) count=2 hdr_sz=0x40
+off=0x080000 ( 524288) count=1 hdr_sz=0x20
+off=0x084000 ( 540672) count=2 hdr_sz=0x40
+off=0x088000 ( 557056) count=2 hdr_sz=0x20
+off=0x08c000 ( 573440) count=2 hdr_sz=0x40
+off=0x090000 ( 589824) count=1 hdr_sz=0x20
+off=0x094000 ( 606208) count=2 hdr_sz=0x40
+off=0x098000 ( 622592) count=1 hdr_sz=0x20
+off=0x09c000 ( 638976) count=2 hdr_sz=0x40
+off=0x0a0000 ( 655360) count=1 hdr_sz=0x20
+off=0x0a4000 ( 671744) count=2 hdr_sz=0x40
+off=0x0a8000 ( 688128) count=1 hdr_sz=0x20
+off=0x0ac000 ( 704512) count=2 hdr_sz=0x40
+off=0x0b0000 ( 720896) count=1 hdr_sz=0x20
+off=0x0b4000 ( 737280) count=2 hdr_sz=0x40
+off=0x0b8000 ( 753664) count=2 hdr_sz=0x40
+off=0x0bc000 ( 770048) count=1 hdr_sz=0x20
+off=0x0c0000 ( 786432) count=1 hdr_sz=0x20
+off=0x0c4000 ( 802816) count=2 hdr_sz=0x40
+off=0x0c8000 ( 819200) count=1 hdr_sz=0x20
+off=0x0cc000 ( 835584) count=2 hdr_sz=0x40
+off=0x0d0000 ( 851968) count=2 hdr_sz=0x40
+off=0x0d4000 ( 868352) count=1 hdr_sz=0x20
+off=0x0d8000 ( 884736) count=2 hdr_sz=0x40
+off=0x0dc000 ( 901120) count=2 hdr_sz=0x40
+off=0x0e0000 ( 917504) count=2 hdr_sz=0x40
+off=0x0e4000 ( 933888) count=2 hdr_sz=0x20
+off=0x0e8000 ( 950272) count=2 hdr_sz=0x40
+off=0x0ec000 ( 966656) count=2 hdr_sz=0x40
+off=0x0f0000 ( 983040) count=2 hdr_sz=0x40
+off=0x0f4000 ( 999424) count=2 hdr_sz=0x40
+off=0x0f8000 (1015808) count=2 hdr_sz=0x40
+off=0x0fc000 (1032192) count=2 hdr_sz=0x40
+off=0x100000 (1048576) count=2 hdr_sz=0x40
+off=0x104000 (1064960) count=2 hdr_sz=0x40
+off=0x108000 (1081344) count=2 hdr_sz=0x40
+off=0x10c000 (1097728) count=2 hdr_sz=0x40
+off=0x110000 (1114112) count=2 hdr_sz=0x40
+off=0x114000 (1130496) count=1 hdr_sz=0x20
+off=0x118000 (1146880) count=1 hdr_sz=0x20
+off=0x11c000 (1163264) count=2 hdr_sz=0x40
+off=0x120000 (1179648) count=1 hdr_sz=0x20
+off=0x124000 (1196032) count=1 hdr_sz=0x20
+off=0x128000 (1212416) count=2 hdr_sz=0x40
+off=0x12c000 (1228800) count=1 hdr_sz=0x20
+off=0x130000 (1245184) count=2 hdr_sz=0x40
+off=0x134000 (1261568) count=1 hdr_sz=0x20
+off=0x138000 (1277952) count=2 hdr_sz=0x40
+off=0x13c000 (1294336) count=1 hdr_sz=0x20
+off=0x140000 (1310720) count=2 hdr_sz=0x40
+off=0x144000 (1327104) count=1 hdr_sz=0x20
+off=0x148000 (1343488) count=2 hdr_sz=0x40
+off=0x14c000 (1359872) count=1 hdr_sz=0x20
+off=0x150000 (1376256) count=2 hdr_sz=0x40
+off=0x154000 (1392640) count=1 hdr_sz=0x20
+off=0x158000 (1409024) count=2 hdr_sz=0x40
+off=0x15c000 (1425408) count=1 hdr_sz=0x20
+off=0x160000 (1441792) count=2 hdr_sz=0x40
+off=0x164000 (1458176) count=1 hdr_sz=0x20
+off=0x168000 (1474560) count=2 hdr_sz=0x40
+off=0x16c000 (1490944) count=1 hdr_sz=0x20
+off=0x170000 (1507328) count=2 hdr_sz=0x40
+off=0x174000 (1523712) count=1 hdr_sz=0x20
+off=0x178000 (1540096) count=2 hdr_sz=0x40
+off=0x17c000 (1556480) count=1 hdr_sz=0x20
+off=0x180000 (1572864) count=2 hdr_sz=0x40
+off=0x184000 (1589248) count=1 hdr_sz=0x20
+off=0x188000 (1605632) count=2 hdr_sz=0x40
+off=0x18c000 (1622016) count=1 hdr_sz=0x20
+off=0x190000 (1638400) count=1 hdr_sz=0x20
+off=0x194000 (1654784) count=2 hdr_sz=0x40
+off=0x198000 (1671168) count=2 hdr_sz=0x20
+off=0x19c000 (1687552) count=2 hdr_sz=0x40
+off=0x1a0000 (1703936) count=2 hdr_sz=0x40
+off=0x1a4000 (1720320) count=1 hdr_sz=0x20
+off=0x1a8000 (1736704) count=2 hdr_sz=0x40
+off=0x1ac000 (1753088) count=2 hdr_sz=0x40
+off=0x1b0000 (1769472) count=1 hdr_sz=0x20
+off=0x1b4000 (1785856) count=2 hdr_sz=0x40
+off=0x1b8000 (1802240) count=2 hdr_sz=0x20
+off=0x1bc000 (1818624) count=2 hdr_sz=0x40
+off=0x1c0000 (1835008) count=2 hdr_sz=0x40
+off=0x1c4000 (1851392) count=2 hdr_sz=0x40
+off=0x1c8000 (1867776) count=1 hdr_sz=0x20
+off=0x1cc000 (1884160) count=2 hdr_sz=0x40
+off=0x1d0000 (1900544) count=1 hdr_sz=0x20
+off=0x1d4000 (1916928) count=2 hdr_sz=0x40
+off=0x1d8000 (1933312) count=1 hdr_sz=0x20
+off=0x1dc000 (1949696) count=1 hdr_sz=0x20
+off=0x1e0000 (1966080) count=2 hdr_sz=0x40
+off=0x1e4000 (1982464) count=1 hdr_sz=0x20
+off=0x1e8000 (1998848) count=2 hdr_sz=0x40
+off=0x1ec000 (2015232) count=1 hdr_sz=0x20
+off=0x1f0000 (2031616) count=1 hdr_sz=0x20
+off=0x1f4000 (2048000) count=2 hdr_sz=0x40
+off=0x1f8000 (2064384) count=1 hdr_sz=0x20
+off=0x1fc000 (2080768) count=2 hdr_sz=0x40
+off=0x200000 (2097152) count=1 hdr_sz=0x20
+off=0x204000 (2113536) count=2 hdr_sz=0x40
+off=0x208000 (2129920) count=1 hdr_sz=0x20
+off=0x20c000 (2146304) count=2 hdr_sz=0x40
+off=0x210000 (2162688) count=1 hdr_sz=0x20
+off=0x214000 (2179072) count=1 hdr_sz=0x20
+off=0x218000 (2195456) count=2 hdr_sz=0x40
+off=0x21c000 (2211840) count=1 hdr_sz=0x20
+off=0x220000 (2228224) count=1 hdr_sz=0x20
+off=0x224000 (2244608) count=2 hdr_sz=0x40
+off=0x228000 (2260992) count=1 hdr_sz=0x20
+off=0x22c000 (2277376) count=1 hdr_sz=0x20
+off=0x230000 (2293760) count=2 hdr_sz=0x40
+off=0x234000 (2310144) count=2 hdr_sz=0x40
+off=0x238000 (2326528) count=2 hdr_sz=0x40
+off=0x23c000 (2342912) count=2 hdr_sz=0x40
+off=0x240000 (2359296) count=2 hdr_sz=0x40
+off=0x244000 (2375680) count=1 hdr_sz=0x20
+off=0x248000 (2392064) count=2 hdr_sz=0x40
+off=0x24c000 (2408448) count=2 hdr_sz=0x20
+off=0x250000 (2424832) count=2 hdr_sz=0x40
+off=0x254000 (2441216) count=2 hdr_sz=0x40
+off=0x258000 (2457600) count=1 hdr_sz=0x20
+off=0x25c000 (2473984) count=2 hdr_sz=0x40
+off=0x260000 (2490368) count=2 hdr_sz=0x40
+off=0x264000 (2506752) count=1 hdr_sz=0x20
+off=0x268000 (2523136) count=2 hdr_sz=0x40
+off=0x26c000 (2539520) count=1 hdr_sz=0x20
+off=0x270000 (2555904) count=2 hdr_sz=0x40
+off=0x274000 (2572288) count=2 hdr_sz=0x40
+off=0x278000 (2588672) count=1 hdr_sz=0x20
+off=0x27c000 (2605056) count=2 hdr_sz=0x40
+off=0x280000 (2621440) count=1 hdr_sz=0x20
+off=0x284000 (2637824) count=2 hdr_sz=0x40
+off=0x288000 (2654208) count=2 hdr_sz=0x40
+off=0x28c000 (2670592) count=1 hdr_sz=0x20
+off=0x290000 (2686976) count=2 hdr_sz=0x40
+off=0x294000 (2703360) count=2 hdr_sz=0x20
+off=0x298000 (2719744) count=2 hdr_sz=0x40
+off=0x29c000 (2736128) count=2 hdr_sz=0x40
+off=0x2a0000 (2752512) count=1 hdr_sz=0x20
+off=0x2a4000 (2768896) count=2 hdr_sz=0x40
+off=0x2a8000 (2785280) count=2 hdr_sz=0x40
+off=0x2ac000 (2801664) count=1 hdr_sz=0x20
+off=0x2b0000 (2818048) count=2 hdr_sz=0x40
+off=0x2b4000 (2834432) count=1 hdr_sz=0x20
+off=0x2b8000 (2850816) count=2 hdr_sz=0x40
+off=0x2bc000 (2867200) count=2 hdr_sz=0x40
+off=0x2c0000 (2883584) count=1 hdr_sz=0x20
+off=0x2c4000 (2899968) count=2 hdr_sz=0x40
+off=0x2c8000 (2916352) count=1 hdr_sz=0x20
+off=0x2cc000 (2932736) count=2 hdr_sz=0x40
+off=0x2d0000 (2949120) count=2 hdr_sz=0x40
+off=0x2d4000 (2965504) count=1 hdr_sz=0x20
+off=0x2d8000 (2981888) count=2 hdr_sz=0x40
+off=0x2dc000 (2998272) count=2 hdr_sz=0x20
+off=0x2e0000 (3014656) count=2 hdr_sz=0x40
+off=0x2e4000 (3031040) count=2 hdr_sz=0x40
+off=0x2e8000 (3047424) count=1 hdr_sz=0x20
+off=0x2ec000 (3063808) count=2 hdr_sz=0x40
+off=0x2f0000 (3080192) count=2 hdr_sz=0x40
+off=0x2f4000 (3096576) count=1 hdr_sz=0x20
+off=0x2f8000 (3112960) count=2 hdr_sz=0x40
+off=0x2fc000 (3129344) count=1 hdr_sz=0x20
+off=0x300000 (3145728) count=2 hdr_sz=0x40
+off=0x304000 (3162112) count=2 hdr_sz=0x40
+off=0x308000 (3178496) count=1 hdr_sz=0x20
+off=0x30c000 (3194880) count=2 hdr_sz=0x40
+off=0x310000 (3211264) count=1 hdr_sz=0x20
+off=0x314000 (3227648) count=2 hdr_sz=0x40
+off=0x318000 (3244032) count=2 hdr_sz=0x40
+off=0x31c000 (3260416) count=1 hdr_sz=0x20
+off=0x320000 (3276800) count=2 hdr_sz=0x40
+off=0x324000 (3293184) count=2 hdr_sz=0x20
+off=0x328000 (3309568) count=2 hdr_sz=0x40
+off=0x32c000 (3325952) count=2 hdr_sz=0x40
+off=0x330000 (3342336) count=1 hdr_sz=0x20
+off=0x334000 (3358720) count=2 hdr_sz=0x40
+off=0x338000 (3375104) count=2 hdr_sz=0x20
+off=0x33c000 (3391488) count=2 hdr_sz=0x40
+off=0x340000 (3407872) count=2 hdr_sz=0x40
+off=0x344000 (3424256) count=1 hdr_sz=0x20
+off=0x348000 (3440640) count=2 hdr_sz=0x40
+off=0x34c000 (3457024) count=2 hdr_sz=0x40
+off=0x350000 (3473408) count=1 hdr_sz=0x20
+off=0x354000 (3489792) count=2 hdr_sz=0x40
+off=0x358000 (3506176) count=1 hdr_sz=0x20
+off=0x35c000 (3522560) count=2 hdr_sz=0x40
+off=0x360000 (3538944) count=2 hdr_sz=0x40
+off=0x364000 (3555328) count=1 hdr_sz=0x20
+off=0x368000 (3571712) count=2 hdr_sz=0x40
+off=0x36c000 (3588096) count=1 hdr_sz=0x20
+off=0x370000 (3604480) count=2 hdr_sz=0x40
+off=0x374000 (3620864) count=2 hdr_sz=0x40
+off=0x378000 (3637248) count=1 hdr_sz=0x20
+off=0x37c000 (3653632) count=2 hdr_sz=0x40
+off=0x380000 (3670016) count=2 hdr_sz=0x20
+off=0x384000 (3686400) count=2 hdr_sz=0x40
+off=0x388000 (3702784) count=2 hdr_sz=0x40
+off=0x38c000 (3719168) count=1 hdr_sz=0x20
+off=0x390000 (3735552) count=2 hdr_sz=0x40
+off=0x394000 (3751936) count=2 hdr_sz=0x40
+off=0x398000 (3768320) count=1 hdr_sz=0x20
+off=0x39c000 (3784704) count=2 hdr_sz=0x40
+off=0x3a0000 (3801088) count=1 hdr_sz=0x20
+off=0x3a4000 (3817472) count=2 hdr_sz=0x40
+off=0x3a8000 (3833856) count=2 hdr_sz=0x40
+off=0x3ac000 (3850240) count=1 hdr_sz=0x20
+off=0x3b0000 (3866624) count=2 hdr_sz=0x40
+off=0x3b4000 (3883008) count=2 hdr_sz=0x40
+off=0x3b8000 (3899392) count=1 hdr_sz=0x20
+off=0x3bc000 (3915776) count=2 hdr_sz=0x40
+off=0x3c0000 (3932160) count=2 hdr_sz=0x40
+off=0x3c4000 (3948544) count=2 hdr_sz=0x20
+off=0x3c8000 (3964928) count=2 hdr_sz=0x40
+off=0x3cc000 (3981312) count=2 hdr_sz=0x40
+off=0x3d0000 (3997696) count=2 hdr_sz=0x40
+off=0x3d4000 (4014080) count=2 hdr_sz=0x40
+off=0x3d8000 (4030464) count=2 hdr_sz=0x40
+off=0x3dc000 (4046848) count=2 hdr_sz=0x40
