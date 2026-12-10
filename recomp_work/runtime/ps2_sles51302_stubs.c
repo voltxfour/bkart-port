@@ -14,6 +14,32 @@ static void ps2_rt_write_u32_raw(ps2_runtime_ctx_t *ctx, uint32_t vaddr, uint32_
     p[3] = (uint8_t)((val >> 24) & 0xFFu);
 }
 
+static uint64_t ps2_rt_read_u64_raw(const ps2_runtime_ctx_t *ctx, uint32_t vaddr) {
+    if (!ctx || !ctx->ee_mem || (size_t)vaddr + 8u > ctx->ee_mem_size) {
+        return 0ull;
+    }
+    const uint8_t *p = ctx->ee_mem + vaddr;
+    uint64_t lo = (uint64_t)ps2_rt_read_u32(ctx, vaddr);
+    uint64_t hi = ((uint64_t)p[4])
+                | ((uint64_t)p[5] << 8)
+                | ((uint64_t)p[6] << 16)
+                | ((uint64_t)p[7] << 24);
+    return lo | (hi << 32);
+}
+
+static void ps2_rt_write_u64_raw(ps2_runtime_ctx_t *ctx, uint32_t vaddr, uint64_t val) {
+    if (!ctx || !ctx->ee_mem || (size_t)vaddr + 8u > ctx->ee_mem_size) {
+        return;
+    }
+    ps2_rt_write_u32_raw(ctx, vaddr, (uint32_t)(val & 0xFFFFFFFFull));
+    uint8_t *p = ctx->ee_mem + vaddr;
+    uint32_t hi = (uint32_t)(val >> 32);
+    p[4] = (uint8_t)(hi & 0xFFu);
+    p[5] = (uint8_t)((hi >> 8) & 0xFFu);
+    p[6] = (uint8_t)((hi >> 16) & 0xFFu);
+    p[7] = (uint8_t)((hi >> 24) & 0xFFu);
+}
+
 static int ps2_rt_try_hook_target(ps2_runtime_ctx_t *ctx, uint32_t target, uint32_t *next_pc_out) {
     if (!ctx || !next_pc_out) return 0;
     switch (target) {
@@ -139,6 +165,16 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
     } else if (op == 43u) {
         uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
         ps2_rt_write_u32_raw(ctx, addr, ctx->gpr[rt]);
+        *next_pc_out = next_pc;
+    } else if (op == 55u) {
+        uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
+        if (rt != 0u) {
+            ctx->gpr[rt] = (uint32_t)ps2_rt_read_u64_raw(ctx, addr);
+        }
+        *next_pc_out = next_pc;
+    } else if (op == 63u) {
+        uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
+        ps2_rt_write_u64_raw(ctx, addr, (uint64_t)ctx->gpr[rt]);
         *next_pc_out = next_pc;
     } else {
         *next_pc_out = next_pc;
