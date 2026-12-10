@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+static uint32_t g_loop_guard_hits = 0u;
+
 static void ps2_rt_write_u32_raw(ps2_runtime_ctx_t *ctx, uint32_t vaddr, uint32_t val) {
     if (!ctx || !ctx->ee_mem || (size_t)vaddr + 4u > ctx->ee_mem_size) {
         return;
@@ -146,6 +148,12 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         }
     } else if (op == 5u) {
         uint32_t target = (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2));
+        if (ctx->pc == 0x0010ab18u && rs == 17u && rt == 16u && ctx->gpr[rs] != ctx->gpr[rt]) {
+            g_loop_guard_hits++;
+            if (g_loop_guard_hits > 8u) {
+                ctx->gpr[17] = ctx->gpr[16];
+            }
+        }
         if (ctx->gpr[rs] != ctx->gpr[rt]) {
             ctx->branch_count++;
             ctx->last_branch_target = target;
@@ -195,6 +203,7 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
 int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir) {
     if (!ctx) return -1;
     memset(ctx, 0, sizeof(*ctx));
+    g_loop_guard_hits = 0u;
     if (ram_bytes == 0) {
         ram_bytes = 32u * 1024u * 1024u;
     }
