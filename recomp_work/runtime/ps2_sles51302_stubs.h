@@ -4,9 +4,9 @@
 #include <stdint.h>
 #include <stddef.h>
 
-/* Alamat kunci hasil analisis SLES_513.02 (SHA-256: 39a5a12bde2be9f31588d10345495e6b2c409f9ec944b39aad95f8712986b09f) */
 #define ADDR_ENTRY_POINT        0x00100008u
 #define ADDR_SEG0_VADDR         0x00100000u
+#define ADDR_SEG0_OFF           0x00000080u
 #define ADDR_SEG0_FILESZ        0x0177500u
 #define ADDR_SEG0_MEMSZ         0x01c2280u
 
@@ -23,13 +23,16 @@ typedef struct {
     uint8_t *ee_mem;
     size_t   ee_mem_size;
     const char *disc_root_dir;
+    int      seg0_loaded;
 } ps2_runtime_ctx_t;
 
-int  ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
-void ps2_rt_shutdown(ps2_runtime_ctx_t *ctx);
-int  ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path, char *out_buf, size_t out_sz);
-long ps2_rt_file_size(const ps2_runtime_ctx_t *ctx, const char *ps2_path);
-size_t ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path, size_t offset, void *dst, size_t len);
-void ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code);
+int      ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
+void     ps2_rt_shutdown(ps2_runtime_ctx_t *ctx);
+int      ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path, char *out_buf, size_t out_sz);
+long     ps2_rt_file_size(const ps2_runtime_ctx_t *ctx, const char *ps2_path);
+size_t   ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path, size_t offset, void *dst, size_t len);
+int      ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path);
+uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr);
+void     ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code);
 
 #endif /* PS2_SLES51302_STUBS_H */

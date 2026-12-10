@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 
 int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir) {
     if (!ctx) return -1;
@@ -14,6 +13,7 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     if (!ctx->ee_mem) return -2;
     ctx->ee_mem_size = ram_bytes;
     ctx->disc_root_dir = disc_root_dir ? disc_root_dir : "./extracted_bkart";
+    ctx->seg0_loaded = 0;
     return 0;
 }
 
@@ -22,6 +22,7 @@ void ps2_rt_shutdown(ps2_runtime_ctx_t *ctx) {
     free(ctx->ee_mem);
     ctx->ee_mem = NULL;
     ctx->ee_mem_size = 0;
+    ctx->seg0_loaded = 0;
 }
 
 int ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path, char *out_buf, size_t out_sz) {
@@ -81,6 +82,37 @@ size_t ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path, s
     size_t n = fread(dst, 1, len, fp);
     fclose(fp);
     return n;
+}
+
+int ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path) {
+    if (!ctx || !ctx->ee_mem) return -1;
+    size_t end_vaddr = (size_t)ADDR_SEG0_VADDR + (size_t)ADDR_SEG0_MEMSZ;
+    if (end_vaddr > ctx->ee_mem_size) return -2;
+
+    memset(ctx->ee_mem + ADDR_SEG0_VADDR, 0, ADDR_SEG0_MEMSZ);
+    size_t nr = ps2_rt_read_file_at(
+        ctx,
+        elf_ps2_path ? elf_ps2_path : "cdrom0:\\SLES_513.02;1",
+        ADDR_SEG0_OFF,
+        ctx->ee_mem + ADDR_SEG0_VADDR,
+        ADDR_SEG0_FILESZ
+    );
+    if (nr != ADDR_SEG0_FILESZ) {
+        return -3;
+    }
+    ctx->seg0_loaded = 1;
+    return 0;
+}
+
+uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr) {
+    if (!ctx || !ctx->ee_mem || (size_t)vaddr + 4u > ctx->ee_mem_size) {
+        return 0u;
+    }
+    const uint8_t *p = ctx->ee_mem + vaddr;
+    return ((uint32_t)p[0])
+         | ((uint32_t)p[1] << 8)
+         | ((uint32_t)p[2] << 16)
+         | ((uint32_t)p[3] << 24);
 }
 
 void ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {

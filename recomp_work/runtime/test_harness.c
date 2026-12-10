@@ -1,21 +1,17 @@
 #include "ps2_sles51302_stubs.h"
 #include <stdio.h>
-#include <string.h>
 
 int main(void) {
     ps2_runtime_ctx_t rt;
-    if (ps2_rt_init(&rt, 16u * 1024u * 1024u, "extracted_bkart") != 0) {
+    if (ps2_rt_init(&rt, 32u * 1024u * 1024u, "extracted_bkart") != 0) {
         fprintf(stderr, "Failed to init ps2 runtime\n");
         return 1;
     }
 
-    const char *main_elf = "cdrom0:\\SLES_513.02;1";
-    long sz = ps2_rt_file_size(&rt, main_elf);
-    uint8_t magic[4] = {0};
-    size_t nr = ps2_rt_read_file_at(&rt, main_elf, 0, magic, sizeof(magic));
-    printf("File %s -> size=%ld, read=%zu, magic=%02x %02x %02x %02x\n",
-           main_elf, sz, nr, magic[0], magic[1], magic[2], magic[3]);
+    int rc = ps2_rt_load_seg0(&rt, "cdrom0:\\SLES_513.02;1");
+    uint32_t entry_w = ps2_rt_read_u32(&rt, ADDR_ENTRY_POINT);
+    printf("load_seg0 rc=%d, entry(0x%08x)=0x%08x\n", rc, ADDR_ENTRY_POINT, entry_w);
 
     ps2_rt_shutdown(&rt);
-    return 0;
+    return (rc == 0 && entry_w != 0u) ? 0 : 1;
 }
