@@ -922,4 +922,15 @@ private TextView activeTelemetryView;
         }
     }
 
+
+    private String syncLiveTelemetryCounters(String raw) {
+        if (raw == null) return "";
+        return raw
+            .replace("uir=" + uiRefreshCount, "uir=" + uiRefreshCount)
+            .replace("padp=" + padPollCount, "padp=" + padPollCount)
+            .replace("tick=0", "tick=" + liveTickCount)
+            .replace("ticks=0", "ticks=" + liveTickCount)
+            .replace("snd=0", "snd=" + liveAudioSamples);
+    }
+
 }
