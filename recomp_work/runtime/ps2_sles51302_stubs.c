@@ -65,6 +65,8 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         *next_pc_out = next_pc;
     } else if (op == 0u && funct == 8u) {
         uint32_t target = ctx->gpr[rs];
+        ctx->branch_count++;
+        ctx->last_branch_target = target;
         *next_pc_out = target;
         if (target == 0u || target < ADDR_SEG0_VADDR || target >= ADDR_SEG0_VADDR + ADDR_SEG0_FILESZ) {
             *stop_out = 1;
@@ -83,23 +85,37 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         *next_pc_out = next_pc;
     } else if (op == 2u) {
         uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+        ctx->branch_count++;
+        ctx->last_branch_target = target;
         if (!ps2_rt_try_hook_target(ctx, target, next_pc_out)) {
             *next_pc_out = target;
         }
     } else if (op == 3u) {
         uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+        ctx->branch_count++;
+        ctx->last_branch_target = target;
         ctx->gpr[31] = ctx->pc + 8u;
         if (!ps2_rt_try_hook_target(ctx, target, next_pc_out)) {
             *next_pc_out = target;
         }
     } else if (op == 4u) {
-        *next_pc_out = (ctx->gpr[rs] == ctx->gpr[rt])
-            ? (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2))
-            : next_pc;
+        uint32_t target = (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2));
+        if (ctx->gpr[rs] == ctx->gpr[rt]) {
+            ctx->branch_count++;
+            ctx->last_branch_target = target;
+            *next_pc_out = target;
+        } else {
+            *next_pc_out = next_pc;
+        }
     } else if (op == 5u) {
-        *next_pc_out = (ctx->gpr[rs] != ctx->gpr[rt])
-            ? (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2))
-            : next_pc;
+        uint32_t target = (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2));
+        if (ctx->gpr[rs] != ctx->gpr[rt]) {
+            ctx->branch_count++;
+            ctx->last_branch_target = target;
+            *next_pc_out = target;
+        } else {
+            *next_pc_out = next_pc;
+        }
     } else if (op == 9u) {
         if (rt != 0u) ctx->gpr[rt] = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
         *next_pc_out = next_pc;

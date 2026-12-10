@@ -9,7 +9,7 @@ int main(void) {
     }
 
     int rc0 = ps2_rt_load_seg0(&rt, "cdrom0:\\SLES_513.02;1");
-    int rcmips = ps2_rt_step_mips(&rt, 512u);
+    int rcmips = ps2_rt_step_mips(&rt, 4096u);
     int rcp0 = ps2_rt_present_logo_frame(&rt, 0u);
     ps2_rt_set_pad_buttons(&rt, PS2_PAD_START);
     int rcm = ps2_rt_step_menu(&rt);
@@ -19,9 +19,9 @@ int main(void) {
         ps2_rt_step_gameplay(&rt);
     }
 
-    printf("seg0=%d mips=%d(steps=%u pc=0x%08x sys=%u hooks=%u gs=%u) logo=%d menu=%d game=%d ticks=%u pos_x=%d\n",
-           rc0, rcmips, rt.mips_steps, rt.pc, rt.syscall_count, rt.hook_hits, rt.gs_writes,
-           rcp0, rcm, rcg, rt.game_ticks, rt.kart_pos_x);
+    printf("seg0=%d mips=%d(steps=%u pc=0x%08x br=%u last=0x%08x sys=%u hooks=%u gs=%u) logo=%d menu=%d game=%d ticks=%u pos_x=%d\n",
+           rc0, rcmips, rt.mips_steps, rt.pc, rt.branch_count, rt.last_branch_target,
+           rt.syscall_count, rt.hook_hits, rt.gs_writes, rcp0, rcm, rcg, rt.game_ticks, rt.kart_pos_x);
 
     ps2_rt_shutdown(&rt);
     return (rc0 == 0 && rcmips == 0 && rcp0 == 0 && rcm == 0 && rcg == 0 &&
