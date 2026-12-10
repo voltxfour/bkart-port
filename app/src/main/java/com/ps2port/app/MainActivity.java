@@ -1,14 +1,59 @@
 package com.ps2port.app;
 
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.DashPathEffect;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 public class MainActivity extends Activity {
     private int surfaceW = 1280;
     private int surfaceH = 720;
+
+    private int activeFpsCap = 30;
+    private boolean activeFrameSkip = true;
+    private boolean activeShowFps = true;
+    private int activeRenderW = 640;
+    private int activeRenderH = 280;
+
+    private boolean steerLeft = false;
+    private boolean steerRight = false;
+    private boolean accelPressed = false;
+    private boolean brakePressed = false;
+
+    private float kartX = 0f;
+    private float kartY = 0f;
+    private float kartAngle = 0f; // radians
+    private float kartSpeed = 0f;
+    private int lapCount = 1;
+    private int bombAmmo = 3;
+    private long bombCooldownUntil = 0L;
+    private float activeBombX = 0f;
+    private float activeBombY = 0f;
+    private long bombExplodeAt = 0L;
+
+    private final Handler loopHandler = new Handler(Looper.getMainLooper());
+    private long lastTickNs = 0L;
+    private long fpsWindowStartNs = 0L;
+    private int fpsFrames = 0;
+    private int currentFps = 0;
+
+    private KartPlayView playView;
 
     static {
         try {
@@ -22,21 +67,190 @@ public class MainActivity extends Activity {
             int vsync, int fpsCap, int frameSkip, int showFps,
             int anisoMode, int antiAliasing, int bloom, int fog, int screenFilter);
 
+    private final Runnable gameLoopRunnable = new Runnable() {
+        @Override
+        public void run() {
+            long nowNs = System.nanoTime();
+            if (lastTickNs == 0L) {
+                lastTickNs = nowNs;
+                fpsWindowStartNs = nowNs;
+            }
+            float dt = (nowNs - lastTickNs) / 1_000_000_000f;
+            if (dt > 0.05f) dt = 0.05f;
+            lastTickNs = nowNs;
+
+            stepSimulation(dt, nowNs);
+
+            fpsFrames++;
+            long elapsedNs = nowNs - fpsWindowStartNs;
+            if (elapsedNs >= 500_000_000L) {
+                currentFps = Math.round((fpsFrames * 1_000_000_000f) / elapsedNs);
+                fpsFrames = 0;
+                fpsWindowStartNs = nowNs;
+            }
+
+            if (playView != null) {
+                playView.invalidate();
+            }
+
+            int cap = activeFpsCap > 0 ? activeFpsCap : 30;
+            long delayMs = Math.max(8L, 1000L / cap);
+            loopHandler.postDelayed(this, delayMs);
+        }
+    };
+
+    private void resetKart() {
+        kartX = 0f;
+        kartY = 135f;
+        kartAngle = 0f;
+        kartSpeed = 0f;
+        lapCount = 1;
+        bombAmmo = 3;
+        bombExplodeAt = 0L;
+    }
+
+    private void triggerBomb() {
+        long nowMs = System.currentTimeMillis();
+        if (bombAmmo > 0 && nowMs >= bombCooldownUntil) {
+            bombAmmo--;
+            bombCooldownUntil = nowMs + 700L;
+            activeBombX = kartX - (float) Math.cos(kartAngle) * 28f;
+            activeBombY = kartY - (float) Math.sin(kartAngle) * 28f;
+            bombExplodeAt = nowMs + 1400L;
+        }
+    }
+
+    private void stepSimulation(float dt, long nowNs) {
+        (void) nowNs;
+        float maxSpeed = 320f;
+        float accelRate = 420f;
+        float brakeRate = 480f;
+        float drag = 2.4f;
+        float turnRate = 2.9f;
+
+        if (accelPressed) {
+            kartSpeed += accelRate * dt;
+        } else if (brakePressed) {
+            kartSpeed -= brakeRate * dt;
+        } else {
+            kartSpeed -= kartSpeed * drag * dt;
+        }
+
+        if (kartSpeed > maxSpeed) kartSpeed = maxSpeed;
+        if (kartSpeed < -maxSpeed * 0.45f) kartSpeed = -maxSpeed * 0.45f;
+        if (Math.abs(kartSpeed) < 2f && !accelPressed && !brakePressed) {
+            kartSpeed = 0f;
+        }
+
+        float steerDir = 0f;
+        if (steerLeft) steerDir -= 1f;
+        if (steerRight) steerDir += 1f;
+
+        float speedFactor = Math.min(1f, Math.abs(kartSpeed) / 75f);
+        float reverseSign = kartSpeed < -1f ? -1f : 1f;
+        kartAngle += steerDir * turnRate * speedFactor * reverseSign * dt;
+
+        float prevX = kartX;
+        kartX += (float) Math.cos(kartAngle) * kartSpeed * dt;
+        kartY += (float) Math.sin(kartAngle) * kartSpeed * dt;
+
+        // Batas arena / lintasan oval sederhana
+        float halfW = 360f;
+        float halfH = 210f;
+        if (kartX < -halfW) { kartX = -halfW; kartSpeed *= 0.6f; }
+        if (kartX > halfW) { kartX = halfW; kartSpeed *= 0.6f; }
+        if (kartY < -halfH) { kartY = -halfH; kartSpeed *= 0.6f; }
+        if (kartY > halfH) { kartY = halfH; kartSpeed *= 0.6f; }
+
+        if (prevX <= 0f && kartX > 0f && kartY > 40f && kartSpeed > 20f) {
+            lapCount++;
+        }
+
+        long nowMs = System.currentTimeMillis();
+        if (bombExplodeAt > 0L && nowMs >= bombExplodeAt) {
+            bombExplodeAt = 0L;
+            float dx = kartX - activeBombX;
+            float dy = kartY - activeBombY;
+            float dist = (float) Math.hypot(dx, dy);
+            if (dist < 95f) {
+                kartSpeed += 140f;
+            }
+            if (bombAmmo < 3) bombAmmo++;
+        }
+    }
+
+    private void bindHoldButton(Button btn, final int actionId) {
+        btn.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            boolean down = (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN);
+            boolean up = (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_CANCEL);
+            if (down || up) {
+                boolean pressed = down;
+                if (actionId == 1) steerLeft = pressed;
+                else if (actionId == 2) steerRight = pressed;
+                else if (actionId == 3) accelPressed = pressed;
+                else if (actionId == 4) brakePressed = pressed;
+                v.setPressed(pressed);
+            }
+            return true;
+        });
+    }
+
+    private Button makeControlButton(String label, int bgColor, int strokeColor) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(14f);
+        b.setTypeface(b.getTypeface(), Typeface.BOLD);
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setColor(bgColor);
+        gd.setCornerRadius(18f);
+        gd.setStroke(3, strokeColor);
+        b.setBackground(gd);
+        return b;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
+        surfaceW = getResources().getDisplayMetrics().widthPixels;
+        surfaceH = getResources().getDisplayMetrics().heightPixels;
+        resetKart();
 
-        Button openSettingsBtn = new Button(this);
-        openSettingsBtn.setText("PENGATURAN");
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#081226"));
+
+        playView = new KartPlayView(this);
+        root.addView(playView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // Baris tombol atas: PENGATURAN & RESET
+        LinearLayout topControls = new LinearLayout(this);
+        topControls.setOrientation(LinearLayout.HORIZONTAL);
+        topControls.setGravity(Gravity.END);
+        int pad = Math.round(getResources().getDisplayMetrics().density * 10f);
+        topControls.setPadding(pad, pad, pad, pad);
+
+        Button resetBtn = makeControlButton("RESET", Color.parseColor("#1B365D"), Color.parseColor("#64B5F6"));
+        resetBtn.setOnClickListener(v -> resetKart());
+        LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        resetLp.rightMargin = pad;
+        topControls.addView(resetBtn, resetLp);
+
+        Button openSettingsBtn = makeControlButton("PENGATURAN", Color.parseColor("#E65100"), Color.parseColor("#FFCC80"));
         openSettingsBtn.setOnClickListener(v ->
             GraphicsSettings.createDialog(this, new GraphicsSettings.OnChangedListener() {
                 @Override
                 public void onSettingsChanged(GraphicsSettings updated) {
                     int[] res = updated.computeRenderResolution(surfaceW, surfaceH);
+                    activeRenderW = res[0];
+                    activeRenderH = res[1];
+                    activeFpsCap = updated.getFpsCap();
+                    activeFrameSkip = updated.frameSkip;
+                    activeShowFps = updated.showFps;
                     try {
                         nativeApplyGraphicsSettings(
                                 res[0], res[1], updated.ultrawide ? 1 : 0,
@@ -50,11 +264,178 @@ public class MainActivity extends Activity {
 
                 @Override
                 public void onOpenControlEditor(GraphicsSettings current) {
+                    resetKart();
                 }
             }).show()
         );
+        topControls.addView(openSettingsBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        root.addView(openSettingsBtn);
+        root.addView(topControls, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+
+        // Panel kontrol sentuh bawah: Kiri/Kanan di kiri, Bom/Rem/Gas di kanan
+        LinearLayout bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setGravity(Gravity.BOTTOM);
+        bottomBar.setPadding(pad, pad, pad, pad);
+
+        LinearLayout steerBox = new LinearLayout(this);
+        steerBox.setOrientation(LinearLayout.HORIZONTAL);
+        Button leftBtn = makeControlButton("◀ KIRI", Color.parseColor("#13264D"), Color.parseColor("#4FC3F7"));
+        Button rightBtn = makeControlButton("KANAN ▶", Color.parseColor("#13264D"), Color.parseColor("#4FC3F7"));
+        bindHoldButton(leftBtn, 1);
+        bindHoldButton(rightBtn, 2);
+
+        int btnH = Math.round(getResources().getDisplayMetrics().density * 56f);
+        int steerW = Math.round(getResources().getDisplayMetrics().density * 88f);
+        steerBox.addView(leftBtn, new LinearLayout.LayoutParams(steerW, btnH));
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(steerW, btnH);
+        rLp.leftMargin = pad / 2;
+        steerBox.addView(rightBtn, rLp);
+
+        View spacer = new View(this);
+        bottomBar.addView(steerBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bottomBar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        LinearLayout actionBox = new LinearLayout(this);
+        actionBox.setOrientation(LinearLayout.HORIZONTAL);
+        Button bombBtn = makeControlButton("BOM", Color.parseColor("#6A1B9A"), Color.parseColor("#EA80FC"));
+        bombBtn.setOnClickListener(v -> triggerBomb());
+        Button brakeBtn = makeControlButton("REM", Color.parseColor("#8E0000"), Color.parseColor("#FF8A80"));
+        Button gasBtn = makeControlButton("GAS", Color.parseColor("#1B5E20"), Color.parseColor("#A5D6A7"));
+        bindHoldButton(brakeBtn, 4);
+        bindHoldButton(gasBtn, 3);
+
+        int actW = Math.round(getResources().getDisplayMetrics().density * 74f);
+        actionBox.addView(bombBtn, new LinearLayout.LayoutParams(actW, btnH));
+        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(actW, btnH);
+        brLp.leftMargin = pad / 2;
+        actionBox.addView(brakeBtn, brLp);
+        LinearLayout.LayoutParams gasLp = new LinearLayout.LayoutParams(Math.round(getResources().getDisplayMetrics().density * 88f), btnH);
+        gasLp.leftMargin = pad / 2;
+        actionBox.addView(gasBtn, gasLp);
+
+        bottomBar.addView(actionBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        root.addView(bottomBar, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+
         setContentView(root);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        lastTickNs = 0L;
+        fpsWindowStartNs = 0L;
+        fpsFrames = 0;
+        loopHandler.removeCallbacks(gameLoopRunnable);
+        loopHandler.post(gameLoopRunnable);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        loopHandler.removeCallbacks(gameLoopRunnable);
+        steerLeft = false;
+        steerRight = false;
+        accelPressed = false;
+        brakePressed = false;
+    }
+
+    private class KartPlayView extends View {
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint kartPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint hudPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        KartPlayView(Context ctx) {
+            super(ctx);
+            trackPaint.setStyle(Paint.Style.STROKE);
+            trackPaint.setStrokeWidth(72f);
+            trackPaint.setColor(Color.parseColor("#263238"));
+
+            linePaint.setStyle(Paint.Style.STROKE);
+            linePaint.setStrokeWidth(3f);
+            linePaint.setColor(Color.parseColor("#FFD54F"));
+            linePaint.setPathEffect(new DashPathEffect(new float[]{18f, 14f}, 0f));
+
+            kartPaint.setStyle(Paint.Style.FILL);
+            hudPaint.setColor(Color.WHITE);
+            hudPaint.setTextSize(34f);
+            hudPaint.setTypeface(Typeface.MONOSPACE);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            canvas.drawColor(Color.parseColor("#0D2B1D"));
+
+            float cx = w * 0.5f;
+            float cy = h * 0.5f;
+            float scale = Math.min(w / 820f, h / 520f);
+            if (scale < 0.5f) scale = 0.5f;
+
+            canvas.save();
+            canvas.translate(cx, cy);
+            canvas.scale(scale, scale);
+
+            RectF outerTrack = new RectF(-340f, -185f, 340f, 185f);
+            canvas.drawRoundRect(outerTrack, 140f, 140f, trackPaint);
+            canvas.drawRoundRect(outerTrack, 140f, 140f, linePaint);
+
+            // Garis start
+            Paint startPaint = new Paint();
+            startPaint.setColor(Color.WHITE);
+            startPaint.setStrokeWidth(5f);
+            canvas.drawLine(0f, 145f, 0f, 225f, startPaint);
+
+            // Bom aktif jika ada
+            if (bombExplodeAt > 0L) {
+                Paint bombPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                bombPaint.setColor(Color.parseColor("#FF5252"));
+                canvas.drawCircle(activeBombX, activeBombY, 12f, bombPaint);
+            }
+
+            // Kart pemain
+            canvas.save();
+            canvas.translate(kartX, kartY);
+            canvas.rotate((float) Math.toDegrees(kartAngle));
+
+            kartPaint.setColor(Color.parseColor("#FF7043"));
+            canvas.drawRoundRect(new RectF(-22f, -13f, 22f, 13f), 7f, 7f, kartPaint);
+
+            // Hidung / arah depan kart
+            Path nose = new Path();
+            nose.moveTo(24f, 0f);
+            nose.lineTo(12f, -9f);
+            nose.lineTo(12f, 9f);
+            nose.close();
+            kartPaint.setColor(Color.parseColor("#FFEE58"));
+            canvas.drawPath(nose, kartPaint);
+
+            canvas.restore();
+            canvas.restore();
+
+            // Info status di pojok kiri atas
+            int speedKmh = Math.round(Math.abs(kartSpeed) * 0.45f);
+            String hud = "LAP " + lapCount + " | " + speedKmh + " KM/H | BOM " + bombAmmo;
+            canvas.drawText(hud, 24f, 52f, hudPaint);
+
+            if (activeShowFps) {
+                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "");
+                Paint subHud = new Paint(hudPaint);
+                subHud.setTextSize(26f);
+                subHud.setColor(Color.parseColor("#80DEEA"));
+                canvas.drawText(gfxInfo, 24f, 88f, subHud);
+            }
+        }
     }
 }
