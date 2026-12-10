@@ -14,6 +14,33 @@ static void ps2_rt_write_u32_raw(ps2_runtime_ctx_t *ctx, uint32_t vaddr, uint32_
     p[3] = (uint8_t)((val >> 24) & 0xFFu);
 }
 
+static int ps2_rt_try_hook_target(ps2_runtime_ctx_t *ctx, uint32_t target, uint32_t *next_pc_out) {
+    if (!ctx || !next_pc_out) return 0;
+    switch (target) {
+        case ADDR_FN_GS_DISP_BLOCK:
+            ps2_rt_gs_write64(ctx, 0x1000u, 0x0000000000000101ull);
+            ctx->gpr[2] = 0u;
+            ctx->hook_hits++;
+            *next_pc_out = ctx->gpr[31];
+            return 1;
+        case ADDR_FN_PATH_NORM_CD:
+        case ADDR_FN_CD_SEARCH_OPEN:
+        case ADDR_FN_CD_SEARCH_SUB:
+            ctx->gpr[2] = 1u;
+            ctx->hook_hits++;
+            *next_pc_out = ctx->gpr[31];
+            return 1;
+        case ADDR_FN_VSNPRINTF_LIKE:
+        case ADDR_FN_LOG_ERR_LIKE:
+            ctx->gpr[2] = 0u;
+            ctx->hook_hits++;
+            *next_pc_out = ctx->gpr[31];
+            return 1;
+        default:
+            return 0;
+    }
+}
+
 static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t *next_pc_out, int *stop_out) {
     uint32_t op = (w >> 26) & 0x3Fu;
     uint32_t rs = (w >> 21) & 0x1Fu;
@@ -55,10 +82,16 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         if (rd != 0u) ctx->gpr[rd] = (ctx->gpr[rs] < ctx->gpr[rt]) ? 1u : 0u;
         *next_pc_out = next_pc;
     } else if (op == 2u) {
-        *next_pc_out = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+        uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+        if (!ps2_rt_try_hook_target(ctx, target, next_pc_out)) {
+            *next_pc_out = target;
+        }
     } else if (op == 3u) {
+        uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
         ctx->gpr[31] = ctx->pc + 8u;
-        *next_pc_out = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+        if (!ps2_rt_try_hook_target(ctx, target, next_pc_out)) {
+            *next_pc_out = target;
+        }
     } else if (op == 4u) {
         *next_pc_out = (ctx->gpr[rs] == ctx->gpr[rt])
             ? (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2))

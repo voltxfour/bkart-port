@@ -65,6 +65,7 @@ typedef struct {
     uint32_t pc;
     uint32_t gpr[32];
     uint32_t mips_steps;
+    uint32_t hook_hits;
 } ps2_runtime_ctx_t;
 
 int      ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
