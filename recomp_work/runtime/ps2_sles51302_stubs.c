@@ -14,6 +14,88 @@ static void ps2_rt_write_u32_raw(ps2_runtime_ctx_t *ctx, uint32_t vaddr, uint32_
     p[3] = (uint8_t)((val >> 24) & 0xFFu);
 }
 
+static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t *next_pc_out, int *stop_out) {
+    uint32_t op = (w >> 26) & 0x3Fu;
+    uint32_t rs = (w >> 21) & 0x1Fu;
+    uint32_t rt = (w >> 16) & 0x1Fu;
+    uint32_t rd = (w >> 11) & 0x1Fu;
+    uint32_t sa = (w >> 6) & 0x1Fu;
+    uint32_t funct = w & 0x3Fu;
+    int32_t simm = (int32_t)(int16_t)(w & 0xFFFFu);
+    uint32_t uimm = w & 0xFFFFu;
+    uint32_t next_pc = ctx->pc + 4u;
+
+    *stop_out = 0;
+    ctx->gpr[0] = 0u;
+
+    if (w == 0u) {
+        *next_pc_out = next_pc;
+    } else if (op == 0u && funct == 0u) {
+        if (rd != 0u) ctx->gpr[rd] = ctx->gpr[rt] << sa;
+        *next_pc_out = next_pc;
+    } else if (op == 0u && funct == 2u) {
+        if (rd != 0u) ctx->gpr[rd] = ctx->gpr[rt] >> sa;
+        *next_pc_out = next_pc;
+    } else if (op == 0u && funct == 8u) {
+        uint32_t target = ctx->gpr[rs];
+        *next_pc_out = target;
+        if (target == 0u || target < ADDR_SEG0_VADDR || target >= ADDR_SEG0_VADDR + ADDR_SEG0_FILESZ) {
+            *stop_out = 1;
+        }
+    } else if (op == 0u && funct == 12u) {
+        ps2_rt_syscall(ctx, ctx->gpr[3]);
+        *next_pc_out = next_pc;
+    } else if (op == 0u && funct == 33u) {
+        if (rd != 0u) ctx->gpr[rd] = ctx->gpr[rs] + ctx->gpr[rt];
+        *next_pc_out = next_pc;
+    } else if (op == 0u && funct == 35u) {
+        if (rd != 0u) ctx->gpr[rd] = ctx->gpr[rs] - ctx->gpr[rt];
+        *next_pc_out = next_pc;
+    } else if (op == 0u && funct == 43u) {
+        if (rd != 0u) ctx->gpr[rd] = (ctx->gpr[rs] < ctx->gpr[rt]) ? 1u : 0u;
+        *next_pc_out = next_pc;
+    } else if (op == 2u) {
+        *next_pc_out = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+    } else if (op == 3u) {
+        ctx->gpr[31] = ctx->pc + 8u;
+        *next_pc_out = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+    } else if (op == 4u) {
+        *next_pc_out = (ctx->gpr[rs] == ctx->gpr[rt])
+            ? (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2))
+            : next_pc;
+    } else if (op == 5u) {
+        *next_pc_out = (ctx->gpr[rs] != ctx->gpr[rt])
+            ? (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2))
+            : next_pc;
+    } else if (op == 9u) {
+        if (rt != 0u) ctx->gpr[rt] = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
+        *next_pc_out = next_pc;
+    } else if (op == 12u) {
+        if (rt != 0u) ctx->gpr[rt] = ctx->gpr[rs] & uimm;
+        *next_pc_out = next_pc;
+    } else if (op == 13u) {
+        if (rt != 0u) ctx->gpr[rt] = ctx->gpr[rs] | uimm;
+        *next_pc_out = next_pc;
+    } else if (op == 15u) {
+        if (rt != 0u) ctx->gpr[rt] = uimm << 16;
+        *next_pc_out = next_pc;
+    } else if (op == 35u) {
+        uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
+        if (rt != 0u) {
+            ctx->gpr[rt] = (addr == MMIO_SBUS_SMFLG)
+                ? ps2_rt_mmio_read_u32(ctx, addr)
+                : ps2_rt_read_u32(ctx, addr);
+        }
+        *next_pc_out = next_pc;
+    } else if (op == 43u) {
+        uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
+        ps2_rt_write_u32_raw(ctx, addr, ctx->gpr[rt]);
+        *next_pc_out = next_pc;
+    } else {
+        *next_pc_out = next_pc;
+    }
+}
+
 int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir) {
     if (!ctx) return -1;
     memset(ctx, 0, sizeof(*ctx));
@@ -231,80 +313,31 @@ int ps2_rt_step_mips(ps2_runtime_ctx_t *ctx, uint32_t max_steps) {
         }
         uint32_t w = ps2_rt_read_u32(ctx, ctx->pc);
         uint32_t op = (w >> 26) & 0x3Fu;
-        uint32_t rs = (w >> 21) & 0x1Fu;
-        uint32_t rt = (w >> 16) & 0x1Fu;
         uint32_t funct = w & 0x3Fu;
-        int32_t simm = (int32_t)(int16_t)(w & 0xFFFFu);
-        uint32_t uimm = w & 0xFFFFu;
+        int is_cti = (op == 2u || op == 3u || op == 4u || op == 5u || (op == 0u && funct == 8u));
         uint32_t next_pc = ctx->pc + 4u;
+        int stop = 0;
 
-        ctx->gpr[0] = 0u;
-        if (w == 0u) {
-            ctx->pc = next_pc;
-        } else if (op == 0u && funct == 12u) {
-            ps2_rt_syscall(ctx, ctx->gpr[3]);
-            ctx->pc = next_pc;
-        } else if (op == 0u && funct == 8u) {
-            uint32_t target = ctx->gpr[rs];
-            if (target == 0u || target < ADDR_SEG0_VADDR || target >= ADDR_SEG0_VADDR + ADDR_SEG0_FILESZ) {
-                ctx->pc = next_pc;
-                executed++;
-                ctx->mips_steps++;
-                break;
-            }
-            ctx->pc = target;
-        } else if (op == 4u) {
-            if (ctx->gpr[rs] == ctx->gpr[rt]) {
-                ctx->pc = (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2));
-            } else {
-                ctx->pc = next_pc;
-            }
-        } else if (op == 5u) {
-            if (ctx->gpr[rs] != ctx->gpr[rt]) {
-                ctx->pc = (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2));
-            } else {
-                ctx->pc = next_pc;
-            }
-        } else if (op == 9u) {
-            if (rt != 0u) {
-                ctx->gpr[rt] = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
-            }
-            ctx->pc = next_pc;
-        } else if (op == 13u) {
-            if (rt != 0u) {
-                ctx->gpr[rt] = ctx->gpr[rs] | uimm;
-            }
-            ctx->pc = next_pc;
-        } else if (op == 15u) {
-            if (rt != 0u) {
-                ctx->gpr[rt] = uimm << 16;
-            }
-            ctx->pc = next_pc;
-        } else if (op == 35u) {
-            uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
-            if (rt != 0u) {
-                ctx->gpr[rt] = (addr == MMIO_SBUS_SMFLG)
-                    ? ps2_rt_mmio_read_u32(ctx, addr)
-                    : ps2_rt_read_u32(ctx, addr);
-            }
-            ctx->pc = next_pc;
-        } else if (op == 43u) {
-            uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
-            ps2_rt_write_u32_raw(ctx, addr, ctx->gpr[rt]);
-            ctx->pc = next_pc;
-        } else if (op == 3u) {
-            uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
-            ctx->gpr[31] = ctx->pc + 8u;
-            ctx->pc = target;
-        } else if (op == 2u) {
-            uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
-            ctx->pc = target;
-        } else {
-            ctx->pc = next_pc;
-        }
-
+        ps2_rt_exec_single_insn(ctx, w, &next_pc, &stop);
         executed++;
         ctx->mips_steps++;
+
+        if (is_cti && !stop && executed < max_steps && (size_t)ctx->pc + 8u <= ctx->ee_mem_size) {
+            uint32_t delay_w = ps2_rt_read_u32(ctx, ctx->pc + 4u);
+            uint32_t dummy_next = ctx->pc + 8u;
+            int dummy_stop = 0;
+            uint32_t saved_pc = ctx->pc;
+            ctx->pc = saved_pc + 4u;
+            ps2_rt_exec_single_insn(ctx, delay_w, &dummy_next, &dummy_stop);
+            ctx->pc = saved_pc;
+            executed++;
+            ctx->mips_steps++;
+        }
+
+        ctx->pc = next_pc;
+        if (stop) {
+            break;
+        }
     }
     return 0;
 }
