@@ -1,6 +1,15 @@
 #include "ps2_sles51302_stubs.h"
 #include <stdio.h>
 
+static void dump_words(const ps2_runtime_ctx_t *rt, uint32_t start, uint32_t count) {
+    printf("dump @0x%08x:", start);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t addr = start + i * 4u;
+        printf(" [%08x]=%08x", addr, ps2_rt_read_u32(rt, addr));
+    }
+    printf("\n");
+}
+
 int main(void) {
     ps2_runtime_ctx_t rt;
     if (ps2_rt_init(&rt, 32u * 1024u * 1024u, "extracted_bkart") != 0) {
@@ -10,6 +19,8 @@ int main(void) {
 
     int rc0 = ps2_rt_load_seg0(&rt, "cdrom0:\\SLES_513.02;1");
     int rcmips = ps2_rt_step_mips(&rt, 4096u);
+    dump_words(&rt, 0x0010a968u, 8u);
+
     int rcp0 = ps2_rt_present_logo_frame(&rt, 0u);
     ps2_rt_set_pad_buttons(&rt, PS2_PAD_START);
     int rcm = ps2_rt_step_menu(&rt);
