@@ -272,16 +272,26 @@ public class GraphicsSettings {
         outer.addView(contentArea, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        int tabSidePad = Math.max(2, Math.round(dm.density * 3f));
+        int tabVertPad = Math.max(2, Math.round(dm.density * 2f));
+        int tabGap = Math.max(2, pad / 4);
         final Button[] tabButtons = new Button[tabs.length];
         for (int i = 0; i < tabs.length; i++) {
             final int tabIdx = i;
             Button tb = new Button(ctx);
             tb.setText(tabs[i]);
-            tb.setTextSize(10.5f * spScale);
+            tb.setAllCaps(false);
+            tb.setMinimumWidth(0);
+            tb.setMinWidth(0);
+            tb.setPadding(tabSidePad, tabVertPad, tabSidePad, tabVertPad);
+            tb.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.min(10.5f, 9.5f * spScale));
+            tb.setMaxLines(1);
             tb.setSingleLine(true);
+            tb.setEllipsize(null);
+            tb.setGravity(Gravity.CENTER);
             tb.setTypeface(tb.getTypeface(), Typeface.BOLD);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, rowH, 1f);
-            if (i > 0) tlp.leftMargin = pad / 2;
+            if (i > 0) tlp.leftMargin = tabGap;
             tb.setOnClickListener(v -> {
                 for (int k = 0; k < tabButtons.length; k++) {
                     GradientDrawable d = new GradientDrawable();
