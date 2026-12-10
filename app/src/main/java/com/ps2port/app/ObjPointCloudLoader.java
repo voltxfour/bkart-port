@@ -25,7 +25,7 @@ public class ObjPointCloudLoader {
                 int totalVertices,
                 float[] xyz,
                 float minX, float minY, float minZ,
-                float maxX, float maxY, float maxZ
+                float maxX, maxY, maxZ
         ) {
             this.sourceName = sourceName;
             this.totalVertices = totalVertices;
@@ -44,49 +44,71 @@ public class ObjPointCloudLoader {
     }
 
     public static PointCloud load(Context context, String assetRelPath, int maxPoints) {
-        String[] candidates = {
-            assetRelPath,
-            "bomberman/rec14_sub07_t0.obj",
-            "bomberman/rec14_sub07_stride144_t0.obj",
-            "bomberman/rec14_sub07_t2.obj",
-            "bomberman/rec13_sub07_world_pts.obj",
-            "rec14_sub07_t0.obj"
+        String primaryName = (assetRelPath != null && !assetRelPath.isEmpty())
+                ? new File(assetRelPath).getName()
+                : "rec14_sub07_t0.obj";
+
+        String[] files = {
+            primaryName,
+            "rec14_sub07_t0.obj",
+            "rec14_sub07_stride144_t0.obj",
+            "rec14_sub07_t2.obj",
+            "rec14_sub07_stride144_t2.obj",
+            "rec13_sub07_world_pts.obj"
         };
 
-        for (String cand : candidates) {
-            if (cand == null || cand.isEmpty()) continue;
-            String cleanAsset = cand.startsWith("/") ? cand.substring(1) : cand;
-            String baseName = new File(cleanAsset).getName();
-            File sdcardFile = new File("/sdcard/Download/bomberman_preview", baseName);
+        String lastErr = "NONE";
 
+        for (String fname : files) {
+            if (fname == null || fname.isEmpty()) continue;
+            String[] assetPaths = {
+                "bomberman/" + fname,
+                fname
+            };
+
+            File sdcardFile = new File("/sdcard/Download/bomberman_preview", fname);
             List<Float> raw = new ArrayList<>();
             int totalV = 0;
             String usedSource = null;
 
-            try {
-                if (sdcardFile.exists() && sdcardFile.isFile()) {
+            if (sdcardFile.exists() && sdcardFile.isFile()) {
+                try {
                     usedSource = sdcardFile.getAbsolutePath();
                     try (BufferedReader br = new BufferedReader(new FileReader(sdcardFile), 8192)) {
                         totalV = parseVertices(br, raw);
                     }
-                } else if (context != null) {
-                    usedSource = "assets/" + cleanAsset;
-                    try (InputStream is = context.getAssets().open(cleanAsset);
+                } catch (IOException ioe) {
+                    lastErr = "SD:" + fname + ":" + ioe.getClass().getSimpleName();
+                    usedSource = null;
+                }
+            }
+
+            if ((usedSource == null || raw.isEmpty()) && context != null) {
+                for (String ap : assetPaths) {
+                    raw.clear();
+                    totalV = 0;
+                    try (InputStream is = context.getAssets().open(ap);
                          BufferedReader br = new BufferedReader(new InputStreamReader(is), 8192)) {
+                        usedSource = "assets/" + ap;
                         totalV = parseVertices(br, raw);
+                        if (!raw.isEmpty()) {
+                            break;
+                        } else {
+                            lastErr = "EMPTY:" + ap;
+                            usedSource = null;
+                        }
+                    } catch (IOException ioe) {
+                        lastErr = "IO:" + ap + ":" + ioe.getClass().getSimpleName();
+                        usedSource = null;
                     }
                 }
-            } catch (IOException ioe) {
-                lastStatus = "IO:" + baseName + ":" + ioe.getClass().getSimpleName();
+            }
+
+            if (usedSource == null || raw.isEmpty()) {
                 continue;
             }
 
             int pointCount = raw.size() / 3;
-            if (pointCount == 0 || usedSource == null) {
-                lastStatus = "EMPTY:" + baseName;
-                continue;
-            }
-
             int step = 1;
             if (maxPoints > 0 && pointCount > maxPoints) {
                 step = (int) Math.ceil((double) pointCount / (double) maxPoints);
@@ -119,7 +141,7 @@ public class ObjPointCloudLoader {
             }
 
             if (sampled.isEmpty()) {
-                lastStatus = "NAN:" + baseName;
+                lastErr = "NAN:" + fname;
                 continue;
             }
 
@@ -128,13 +150,23 @@ public class ObjPointCloudLoader {
                 arr[i] = sampled.get(i);
             }
 
-            lastStatus = "OK:" + baseName;
+            lastStatus = "OK:" + fname + "(" + (arr.length / 3) + ")";
             return new PointCloud(usedSource, totalV, arr, minX, minY, minZ, maxX, maxY, maxZ);
         }
 
-        if ("INIT".equals(lastStatus)) {
-            lastStatus = "NOT_FOUND";
+        if (context != null) {
+            try {
+                String[] bList = context.getAssets().list("bomberman");
+                String[] rList = context.getAssets().list("");
+                int bLen = (bList != null) ? bList.length : -1;
+                int rLen = (rList != null) ? rList.length : -1;
+                lastStatus = lastErr + " [B:" + bLen + ",R:" + rLen + "]";
+                return null;
+            } catch (IOException ignored) {
+            }
         }
+
+        lastStatus = lastErr;
         return null;
     }
 
