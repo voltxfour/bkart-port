@@ -17,6 +17,8 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     ctx->disp_width = 640u;
     ctx->disp_height = 448u;
     ctx->state = RT_STATE_BOOT;
+    ctx->pc = ADDR_INIT_MAIN_FN;
+    ctx->gpr[29] = 0x01e00000u; /* stack pointer awal aman di dalam 32MB EE RAM */
     return 0;
 }
 
@@ -206,6 +208,69 @@ int ps2_rt_step_gameplay(ps2_runtime_ctx_t *ctx) {
     }
     ctx->game_ticks++;
     ctx->frame_count++;
+    return 0;
+}
+
+int ps2_rt_step_mips(ps2_runtime_ctx_t *ctx, uint32_t max_steps) {
+    if (!ctx || !ctx->ee_mem || !ctx->seg0_loaded) return -1;
+    uint32_t executed = 0u;
+    while (executed < max_steps) {
+        if ((size_t)ctx->pc + 4u > ctx->ee_mem_size) {
+            return -2;
+        }
+        uint32_t w = ps2_rt_read_u32(ctx, ctx->pc);
+        uint32_t op = (w >> 26) & 0x3Fu;
+        uint32_t rs = (w >> 21) & 0x1Fu;
+        uint32_t rt = (w >> 16) & 0x1Fu;
+        uint32_t funct = w & 0x3Fu;
+        int32_t simm = (int32_t)(int16_t)(w & 0xFFFFu);
+        uint32_t uimm = w & 0xFFFFu;
+        uint32_t next_pc = ctx->pc + 4u;
+
+        ctx->gpr[0] = 0u;
+        if (w == 0u) {
+            ctx->pc = next_pc;
+        } else if (op == 0u && funct == 12u) {
+            ps2_rt_syscall(ctx, ctx->gpr[3]);
+            ctx->pc = next_pc;
+        } else if (op == 0u && funct == 8u) {
+            uint32_t target = ctx->gpr[rs];
+            if (target == 0u || target < ADDR_SEG0_VADDR || target >= ADDR_SEG0_VADDR + ADDR_SEG0_FILESZ) {
+                ctx->pc = next_pc;
+                executed++;
+                ctx->mips_steps++;
+                break;
+            }
+            ctx->pc = target;
+        } else if (op == 9u) {
+            if (rt != 0u) {
+                ctx->gpr[rt] = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
+            }
+            ctx->pc = next_pc;
+        } else if (op == 13u) {
+            if (rt != 0u) {
+                ctx->gpr[rt] = ctx->gpr[rs] | uimm;
+            }
+            ctx->pc = next_pc;
+        } else if (op == 15u) {
+            if (rt != 0u) {
+                ctx->gpr[rt] = uimm << 16;
+            }
+            ctx->pc = next_pc;
+        } else if (op == 3u) {
+            uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+            ctx->gpr[31] = ctx->pc + 8u;
+            ctx->pc = target;
+        } else if (op == 2u) {
+            uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
+            ctx->pc = target;
+        } else {
+            ctx->pc = next_pc;
+        }
+
+        executed++;
+        ctx->mips_steps++;
+    }
     return 0;
 }
 

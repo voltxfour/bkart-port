@@ -5,6 +5,7 @@
 #include <stddef.h>
 
 #define ADDR_ENTRY_POINT        0x00100008u
+#define ADDR_INIT_MAIN_FN       0x0010ab68u
 #define ADDR_SEG0_VADDR         0x00100000u
 #define ADDR_SEG0_OFF           0x00000080u
 #define ADDR_SEG0_FILESZ        0x0177500u
@@ -61,6 +62,9 @@ typedef struct {
     uint32_t menu_cursor;
     uint32_t game_ticks;
     int32_t  kart_pos_x;
+    uint32_t pc;
+    uint32_t gpr[32];
+    uint32_t mips_steps;
 } ps2_runtime_ctx_t;
 
 int      ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
@@ -75,6 +79,7 @@ void     ps2_rt_set_pad_buttons(ps2_runtime_ctx_t *ctx, uint32_t buttons);
 int      ps2_rt_step_menu(ps2_runtime_ctx_t *ctx);
 int      ps2_rt_enter_gameplay(ps2_runtime_ctx_t *ctx);
 int      ps2_rt_step_gameplay(ps2_runtime_ctx_t *ctx);
+int      ps2_rt_step_mips(ps2_runtime_ctx_t *ctx, uint32_t max_steps);
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr);
 uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr);
 void     ps2_rt_gs_write64(ps2_runtime_ctx_t *ctx, uint32_t reg_offset, uint64_t val);
