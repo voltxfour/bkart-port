@@ -9,21 +9,12 @@ int main(void) {
         return 1;
     }
 
-    char resolved[512];
-    const char *samples[] = {
-        "cdrom0:\\SLES_513.02;1",
-        "cdrom0:/IOP/SIO2MAN.IRX;1",
-        "\\DATA\\TRACK01.BIN;1"
-    };
-
-    for (size_t i = 0; i < sizeof(samples) / sizeof(samples[0]); i++) {
-        if (ps2_rt_resolve_host_path(&rt, samples[i], resolved, sizeof(resolved)) == 0) {
-            printf("PS2: %-28s -> HOST: %s\n", samples[i], resolved);
-        }
-    }
-
-    ps2_rt_syscall(&rt, 116u);
-    ps2_rt_syscall(&rt, 35u);
+    const char *main_elf = "cdrom0:\\SLES_513.02;1";
+    long sz = ps2_rt_file_size(&rt, main_elf);
+    uint8_t magic[4] = {0};
+    size_t nr = ps2_rt_read_file_at(&rt, main_elf, 0, magic, sizeof(magic));
+    printf("File %s -> size=%ld, read=%zu, magic=%02x %02x %02x %02x\n",
+           main_elf, sz, nr, magic[0], magic[1], magic[2], magic[3]);
 
     ps2_rt_shutdown(&rt);
     return 0;

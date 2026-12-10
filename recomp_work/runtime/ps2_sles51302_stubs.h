@@ -14,20 +14,22 @@
 #define ADDR_STR_ERR_FILE       0x00271d70u
 
 #define ADDR_FN_CD_SEARCH_OPEN  0x00111710u
+#define ADDR_FN_CD_SEARCH_SUB   0x00105d50u
 #define ADDR_FN_PATH_NORM_CD    0x001117b0u
 #define ADDR_FN_VSNPRINTF_LIKE  0x001fdb50u
 #define ADDR_FN_LOG_ERR_LIKE    0x001fd790u
 
-/* Konteks stub runtime untuk menghubungkan biner/recomp ke host */
 typedef struct {
     uint8_t *ee_mem;
     size_t   ee_mem_size;
-    const char *disc_root_dir; /* direktori file hasil ekstrak disc milik pengguna */
+    const char *disc_root_dir;
 } ps2_runtime_ctx_t;
 
 int  ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
 void ps2_rt_shutdown(ps2_runtime_ctx_t *ctx);
 int  ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path, char *out_buf, size_t out_sz);
+long ps2_rt_file_size(const ps2_runtime_ctx_t *ctx, const char *ps2_path);
+size_t ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path, size_t offset, void *dst, size_t len);
 void ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code);
 
 #endif /* PS2_SLES51302_STUBS_H */

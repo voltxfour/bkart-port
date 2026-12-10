@@ -8,7 +8,7 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     if (!ctx) return -1;
     memset(ctx, 0, sizeof(*ctx));
     if (ram_bytes == 0) {
-        ram_bytes = 32u * 1024u * 1024u; /* 32 MB EE RAM */
+        ram_bytes = 32u * 1024u * 1024u;
     }
     ctx->ee_mem = (uint8_t *)calloc(1, ram_bytes);
     if (!ctx->ee_mem) return -2;
@@ -48,6 +48,39 @@ int ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path,
 
     int n = snprintf(out_buf, out_sz, "%s/%s", ctx->disc_root_dir, rel);
     return (n > 0 && (size_t)n < out_sz) ? 0 : -2;
+}
+
+long ps2_rt_file_size(const ps2_runtime_ctx_t *ctx, const char *ps2_path) {
+    char host_path[1024];
+    if (ps2_rt_resolve_host_path(ctx, ps2_path, host_path, sizeof(host_path)) != 0) {
+        return -1;
+    }
+    FILE *fp = fopen(host_path, "rb");
+    if (!fp) return -1;
+    if (fseek(fp, 0, SEEK_END) != 0) {
+        fclose(fp);
+        return -1;
+    }
+    long sz = ftell(fp);
+    fclose(fp);
+    return sz;
+}
+
+size_t ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path, size_t offset, void *dst, size_t len) {
+    char host_path[1024];
+    if (!dst || len == 0) return 0;
+    if (ps2_rt_resolve_host_path(ctx, ps2_path, host_path, sizeof(host_path)) != 0) {
+        return 0;
+    }
+    FILE *fp = fopen(host_path, "rb");
+    if (!fp) return 0;
+    if (fseek(fp, (long)offset, SEEK_SET) != 0) {
+        fclose(fp);
+        return 0;
+    }
+    size_t n = fread(dst, 1, len, fp);
+    fclose(fp);
+    return n;
 }
 
 void ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
