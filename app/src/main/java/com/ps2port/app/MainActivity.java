@@ -47,6 +47,8 @@ import android.widget.TextView;
 
 
 public class MainActivity extends Activity {
+    private final PadTelemetryBridge padTelemetryBridge = new PadTelemetryBridge();
+
     private int liveTickCount = 0;
     private int liveAudioSamples = 0;
 
