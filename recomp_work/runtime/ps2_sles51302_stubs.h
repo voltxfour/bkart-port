@@ -27,6 +27,17 @@
 #define MMIO_SBUS_SMFLG         0x10001810u
 #define MMIO_GS_BASE            0x12000000u
 
+/* Tombol dasar PS2 pad (bitmask) */
+#define PS2_PAD_START           0x0008u
+#define PS2_PAD_CROSS           0x4000u
+#define PS2_PAD_CIRCLE          0x2000u
+
+typedef enum {
+    RT_STATE_BOOT = 0,
+    RT_STATE_LOGO = 1,
+    RT_STATE_MENU = 2
+} ps2_rt_state_t;
+
 typedef struct {
     uint8_t *ee_mem;
     size_t   ee_mem_size;
@@ -44,6 +55,9 @@ typedef struct {
     uint32_t disp_height;
     uint32_t gs_writes;
     uint32_t frame_count;
+    ps2_rt_state_t state;
+    uint32_t pad_buttons;
+    uint32_t menu_cursor;
 } ps2_runtime_ctx_t;
 
 int      ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
@@ -54,6 +68,8 @@ size_t   ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path,
 int      ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path);
 int      ps2_rt_load_logo_header(ps2_runtime_ctx_t *ctx, const char *logo_ps2_path);
 int      ps2_rt_present_logo_frame(ps2_runtime_ctx_t *ctx, uint32_t chunk_idx);
+void     ps2_rt_set_pad_buttons(ps2_runtime_ctx_t *ctx, uint32_t buttons);
+int      ps2_rt_step_menu(ps2_runtime_ctx_t *ctx);
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr);
 uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr);
 void     ps2_rt_gs_write64(ps2_runtime_ctx_t *ctx, uint32_t reg_offset, uint64_t val);

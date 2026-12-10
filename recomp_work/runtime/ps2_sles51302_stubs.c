@@ -16,6 +16,7 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     ctx->sbus_smflg = 0x0100u;
     ctx->disp_width = 640u;
     ctx->disp_height = 448u;
+    ctx->state = RT_STATE_BOOT;
     return 0;
 }
 
@@ -26,6 +27,7 @@ void ps2_rt_shutdown(ps2_runtime_ctx_t *ctx) {
     ctx->ee_mem_size = 0;
     ctx->seg0_loaded = 0;
     ctx->logo_loaded = 0;
+    ctx->state = RT_STATE_BOOT;
 }
 
 int ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path, char *out_buf, size_t out_sz) {
@@ -104,6 +106,9 @@ int ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path) {
         return -3;
     }
     ctx->seg0_loaded = 1;
+    if (ctx->state == RT_STATE_BOOT) {
+        ctx->state = RT_STATE_LOGO;
+    }
     return 0;
 }
 
@@ -157,6 +162,26 @@ int ps2_rt_present_logo_frame(ps2_runtime_ctx_t *ctx, uint32_t chunk_idx) {
     ctx->logo_u32_1 = ps2_rt_read_u32(ctx, ADDR_LOGO_STAGE_VADDR + 4u);
     ps2_rt_gs_write64(ctx, 0x1000u, 0x0000000000000101ull);
     ctx->frame_count++;
+    ctx->state = RT_STATE_LOGO;
+    return 0;
+}
+
+void ps2_rt_set_pad_buttons(ps2_runtime_ctx_t *ctx, uint32_t buttons) {
+    if (!ctx) return;
+    ctx->pad_buttons = buttons;
+}
+
+int ps2_rt_step_menu(ps2_runtime_ctx_t *ctx) {
+    if (!ctx) return -1;
+    if (ctx->state == RT_STATE_LOGO) {
+        ctx->state = RT_STATE_MENU;
+    }
+    if (ctx->state == RT_STATE_MENU) {
+        if ((ctx->pad_buttons & (PS2_PAD_START | PS2_PAD_CROSS)) != 0u) {
+            ctx->menu_cursor++;
+        }
+        ctx->frame_count++;
+    }
     return 0;
 }
 

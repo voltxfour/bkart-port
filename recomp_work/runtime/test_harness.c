@@ -12,10 +12,12 @@ int main(void) {
     int rcp0 = ps2_rt_present_logo_frame(&rt, 0u);
     int rcp1 = ps2_rt_present_logo_frame(&rt, 1u);
 
-    printf("seg0=%d f0=%d(off=0x%x u0=%u) f1=%d(off=0x%x u0=%u) frames=%u\n",
-           rc0, rcp0, 0u, (rcp0 == 0 ? 2u : 0u),
-           rcp1, rt.logo_active_off, rt.logo_u32_0, rt.frame_count);
+    ps2_rt_set_pad_buttons(&rt, PS2_PAD_START);
+    int rcm = ps2_rt_step_menu(&rt);
+
+    printf("seg0=%d f0=%d f1=%d menu=%d state=%d cursor=%u frames=%u\n",
+           rc0, rcp0, rcp1, rcm, (int)rt.state, rt.menu_cursor, rt.frame_count);
 
     ps2_rt_shutdown(&rt);
-    return (rc0 == 0 && rcp0 == 0 && rcp1 == 0 && rt.frame_count == 2u) ? 0 : 1;
+    return (rc0 == 0 && rcp0 == 0 && rcp1 == 0 && rcm == 0 && rt.state == RT_STATE_MENU && rt.menu_cursor == 1u) ? 0 : 1;
 }
