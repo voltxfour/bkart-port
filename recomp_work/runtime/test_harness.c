@@ -23,34 +23,43 @@ int main(void) {
     uint32_t init_ra = rt.gpr[31];
     printf("pre-mips: sp=0x%08x ra=0x%08x\n", init_sp, init_ra);
 
-    uint32_t stack_ret_slot = 0x01dfff70u;
+    uint32_t ret_slot_90 = 0x01dfff90u;
     uint32_t caller_ret_addr = 0x001001a0u;
-    if (rt.ee_mem && (size_t)stack_ret_slot + 4u <= rt.ee_mem_size) {
-        rt.ee_mem[stack_ret_slot + 0] = (uint8_t)(caller_ret_addr & 0xFFu);
-        rt.ee_mem[stack_ret_slot + 1] = (uint8_t)((caller_ret_addr >> 8) & 0xFFu);
-        rt.ee_mem[stack_ret_slot + 2] = (uint8_t)((caller_ret_addr >> 16) & 0xFFu);
-        rt.ee_mem[stack_ret_slot + 3] = (uint8_t)((caller_ret_addr >> 24) & 0xFFu);
+    if (rt.ee_mem && (size_t)ret_slot_90 + 4u <= rt.ee_mem_size) {
+        rt.ee_mem[ret_slot_90 + 0] = (uint8_t)(caller_ret_addr & 0xFFu);
+        rt.ee_mem[ret_slot_90 + 1] = (uint8_t)((caller_ret_addr >> 8) & 0xFFu);
+        rt.ee_mem[ret_slot_90 + 2] = (uint8_t)((caller_ret_addr >> 16) & 0xFFu);
+        rt.ee_mem[ret_slot_90 + 3] = (uint8_t)((caller_ret_addr >> 24) & 0xFFu);
     }
-    dump_words(&rt, 0x01dfff60u, 8u);
+    dump_words(&rt, 0x01dfff80u, 8u);
 
     int rcmips = 0;
-    uint32_t prev_slot = ps2_rt_read_u32(&rt, stack_ret_slot);
+    uint32_t prev_slot90 = ps2_rt_read_u32(&rt, ret_slot_90);
+    int seen_ab80 = 0;
+    uint32_t post_ab80_logs = 0u;
+
     for (uint32_t step = 0u; step < 65536u; step++) {
         uint32_t cur_pc = rt.pc;
-        uint32_t cur_slot = ps2_rt_read_u32(&rt, stack_ret_slot);
-        if (cur_slot != prev_slot) {
-            printf("slot-change @step=%u pc=0x%08x: [01dfff70] 0x%08x -> 0x%08x sp=0x%08x ra=0x%08x\n",
-                   step, cur_pc, prev_slot, cur_slot, rt.gpr[29], rt.gpr[31]);
-            prev_slot = cur_slot;
+        uint32_t cur_slot90 = ps2_rt_read_u32(&rt, ret_slot_90);
+        if (cur_slot90 != prev_slot90) {
+            printf("slot90-change @step=%u pc=0x%08x: [01dfff90] 0x%08x -> 0x%08x sp=0x%08x ra=0x%08x\n",
+                   step, cur_pc, prev_slot90, cur_slot90, rt.gpr[29], rt.gpr[31]);
+            prev_slot90 = cur_slot90;
         }
-        if (cur_pc == 0x0010ab2cu || cur_pc == 0x0010ab40u) {
-            printf("before-insn @pc=0x%08x (step=%u): sp=0x%08x ra=0x%08x [01dfff70]=0x%08x\n",
-                   cur_pc, step, rt.gpr[29], rt.gpr[31], cur_slot);
+        if (cur_pc == 0x0010ab2cu || cur_pc == 0x0010ab40u || cur_pc == 0x0010ab80u) {
+            printf("before-insn @pc=0x%08x (step=%u): sp=0x%08x ra=0x%08x [01dfff90]=0x%08x\n",
+                   cur_pc, step, rt.gpr[29], rt.gpr[31], cur_slot90);
+        }
+        if (cur_pc == 0x0010ab80u) {
+            seen_ab80 = 1;
         }
         rcmips = ps2_rt_step_mips(&rt, 1u);
-        if (cur_pc == 0x0010ab2cu || cur_pc == 0x0010ab40u) {
-            printf("after-insn  @pc=0x%08x -> next_pc=0x%08x: sp=0x%08x ra=0x%08x [01dfff70]=0x%08x\n",
-                   cur_pc, rt.pc, rt.gpr[29], rt.gpr[31], ps2_rt_read_u32(&rt, stack_ret_slot));
+        if (cur_pc == 0x0010ab2cu || cur_pc == 0x0010ab40u || (seen_ab80 && post_ab80_logs < 32u)) {
+            printf("after-insn  @pc=0x%08x -> next_pc=0x%08x: sp=0x%08x ra=0x%08x [01dfff90]=0x%08x\n",
+                   cur_pc, rt.pc, rt.gpr[29], rt.gpr[31], ps2_rt_read_u32(&rt, ret_slot_90));
+            if (seen_ab80) {
+                post_ab80_logs++;
+            }
         }
         if (rcmips != 0 || rt.pc == 0u || rt.pc < ADDR_SEG0_VADDR ||
             rt.pc >= ADDR_SEG0_VADDR + ADDR_SEG0_FILESZ) {
@@ -59,7 +68,7 @@ int main(void) {
     }
 
     dump_words(&rt, 0x0010ab20u, 8u);
-    dump_words(&rt, 0x01dfff60u, 8u);
+    dump_words(&rt, 0x01dfff80u, 8u);
     printf("regs: v0=0x%08x s0=0x%08x s1=0x%08x s2=0x%08x s3=0x%08x sp=0x%08x ra=0x%08x\n",
            rt.gpr[2], rt.gpr[16], rt.gpr[17], rt.gpr[18], rt.gpr[19], rt.gpr[29], rt.gpr[31]);
 
