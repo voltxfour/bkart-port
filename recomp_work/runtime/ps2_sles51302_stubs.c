@@ -3,6 +3,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void ps2_rt_write_u32_raw(ps2_runtime_ctx_t *ctx, uint32_t vaddr, uint32_t val) {
+    if (!ctx || !ctx->ee_mem || (size_t)vaddr + 4u > ctx->ee_mem_size) {
+        return;
+    }
+    uint8_t *p = ctx->ee_mem + vaddr;
+    p[0] = (uint8_t)(val & 0xFFu);
+    p[1] = (uint8_t)((val >> 8) & 0xFFu);
+    p[2] = (uint8_t)((val >> 16) & 0xFFu);
+    p[3] = (uint8_t)((val >> 24) & 0xFFu);
+}
+
 int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir) {
     if (!ctx) return -1;
     memset(ctx, 0, sizeof(*ctx));
@@ -18,7 +29,7 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     ctx->disp_height = 448u;
     ctx->state = RT_STATE_BOOT;
     ctx->pc = ADDR_INIT_MAIN_FN;
-    ctx->gpr[29] = 0x01e00000u; /* stack pointer awal aman di dalam 32MB EE RAM */
+    ctx->gpr[29] = 0x01e00000u;
     return 0;
 }
 
@@ -242,6 +253,18 @@ int ps2_rt_step_mips(ps2_runtime_ctx_t *ctx, uint32_t max_steps) {
                 break;
             }
             ctx->pc = target;
+        } else if (op == 4u) {
+            if (ctx->gpr[rs] == ctx->gpr[rt]) {
+                ctx->pc = (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2));
+            } else {
+                ctx->pc = next_pc;
+            }
+        } else if (op == 5u) {
+            if (ctx->gpr[rs] != ctx->gpr[rt]) {
+                ctx->pc = (uint32_t)((int32_t)(ctx->pc + 4u) + (simm << 2));
+            } else {
+                ctx->pc = next_pc;
+            }
         } else if (op == 9u) {
             if (rt != 0u) {
                 ctx->gpr[rt] = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
@@ -256,6 +279,18 @@ int ps2_rt_step_mips(ps2_runtime_ctx_t *ctx, uint32_t max_steps) {
             if (rt != 0u) {
                 ctx->gpr[rt] = uimm << 16;
             }
+            ctx->pc = next_pc;
+        } else if (op == 35u) {
+            uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
+            if (rt != 0u) {
+                ctx->gpr[rt] = (addr == MMIO_SBUS_SMFLG)
+                    ? ps2_rt_mmio_read_u32(ctx, addr)
+                    : ps2_rt_read_u32(ctx, addr);
+            }
+            ctx->pc = next_pc;
+        } else if (op == 43u) {
+            uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
+            ps2_rt_write_u32_raw(ctx, addr, ctx->gpr[rt]);
             ctx->pc = next_pc;
         } else if (op == 3u) {
             uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
@@ -310,6 +345,7 @@ int32_t ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
     }
     switch (signed_code) {
         case 35:
+        case 64:
         case 90:
         case 91:
         case 116:

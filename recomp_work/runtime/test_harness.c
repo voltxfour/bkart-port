@@ -19,9 +19,10 @@ int main(void) {
         ps2_rt_step_gameplay(&rt);
     }
 
-    printf("seg0=%d mips=%d(steps=%u pc=0x%08x sys=%u) game=%d ticks=%u pos_x=%d\n",
-           rc0, rcmips, rt.mips_steps, rt.pc, rt.syscall_count, rcg, rt.game_ticks, rt.kart_pos_x);
+    printf("seg0=%d mips=%d(steps=%u pc=0x%08x sys=%u) logo=%d menu=%d game=%d ticks=%u pos_x=%d\n",
+           rc0, rcmips, rt.mips_steps, rt.pc, rt.syscall_count, rcp0, rcm, rcg, rt.game_ticks, rt.kart_pos_x);
 
     ps2_rt_shutdown(&rt);
-    return (rc0 == 0 && rcmips == 0 && rt.mips_steps > 0u && rcg == 0 && rt.game_ticks == 3u) ? 0 : 1;
+    return (rc0 == 0 && rcmips == 0 && rcp0 == 0 && rcm == 0 && rcg == 0 &&
+            rt.mips_steps > 0u && rt.game_ticks == 3u) ? 0 : 1;
 }
