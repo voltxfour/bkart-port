@@ -482,10 +482,15 @@ int32_t ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
         ctx->syscall_count++;
     }
     switch (signed_code) {
+        case 32:
         case 35:
         case 64:
+        case 65:
+        case 74:
+        case 75:
         case 90:
         case 91:
+        case 100:
         case 116:
         case 131:
             return 0;
