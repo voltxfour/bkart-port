@@ -131,6 +131,18 @@ int ps2_rt_load_logo_header(ps2_runtime_ctx_t *ctx, const char *logo_ps2_path) {
     return 0;
 }
 
+int ps2_rt_present_logo_frame(ps2_runtime_ctx_t *ctx, uint32_t chunk_idx) {
+    if (!ctx) return -1;
+    if (!ctx->logo_loaded) {
+        int r = ps2_rt_load_logo_header(ctx, "cdrom0:\\LOGO.DSI;1");
+        if (r != 0) return r;
+    }
+    ctx->logo_active_chunk = chunk_idx;
+    ps2_rt_gs_write64(ctx, 0x1000u, 0x0000000000000101ull);
+    ctx->frame_count++;
+    return 0;
+}
+
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr) {
     if (!ctx || !ctx->ee_mem || (size_t)vaddr + 4u > ctx->ee_mem_size) {
         return 0u;

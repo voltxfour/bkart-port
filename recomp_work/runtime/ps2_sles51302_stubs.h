@@ -35,11 +35,13 @@ typedef struct {
     long     logo_total_bytes;
     uint32_t logo_u32_0;
     uint32_t logo_u32_1;
+    uint32_t logo_active_chunk;
     uint32_t sbus_smflg;
     uint32_t syscall_count;
     uint32_t disp_width;
     uint32_t disp_height;
     uint32_t gs_writes;
+    uint32_t frame_count;
 } ps2_runtime_ctx_t;
 
 int      ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
@@ -49,6 +51,7 @@ long     ps2_rt_file_size(const ps2_runtime_ctx_t *ctx, const char *ps2_path);
 size_t   ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path, size_t offset, void *dst, size_t len);
 int      ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path);
 int      ps2_rt_load_logo_header(ps2_runtime_ctx_t *ctx, const char *logo_ps2_path);
+int      ps2_rt_present_logo_frame(ps2_runtime_ctx_t *ctx, uint32_t chunk_idx);
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr);
 uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr);
 void     ps2_rt_gs_write64(ps2_runtime_ctx_t *ctx, uint32_t reg_offset, uint64_t val);
