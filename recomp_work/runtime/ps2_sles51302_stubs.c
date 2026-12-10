@@ -467,6 +467,7 @@ int32_t ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
         case 90:
         case 91:
         case 116:
+        case 131:
             return 0;
         default:
             fprintf(stderr, "[ps2_rt] unhandled syscall code=%d (raw=0x%x)\n", signed_code, sys_code);
