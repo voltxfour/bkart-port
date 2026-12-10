@@ -1,12 +1,8 @@
+extracted_bkart/*.DIG
+extracted_recs/*.bin
+extracted_sub13_14/*.bin
+preview_mesh/*.obj
+preview_rec00/*.ppm
 *.iso
 *.bin
-*.elf
-*.irx
 *.img
-out/
-SLUS_*
-SLES_*
-__pycache__/
-.gradle/
-build/
-local.properties
