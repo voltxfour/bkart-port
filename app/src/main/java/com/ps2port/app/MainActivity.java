@@ -455,7 +455,7 @@ public class MainActivity extends Activity {
 
             if (activeShowFps) {
                 int pcCount = (pointCloud != null) ? pointCloud.getPointCount() : -1;
-                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount;
+                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount + (pcCount <= 0 ? " (" + ObjPointCloudLoader.lastStatus + ")" : "");
                 Paint subHud = new Paint(hudPaint);
                 subHud.setTextSize(26f);
                 subHud.setColor(Color.parseColor("#80DEEA"));
