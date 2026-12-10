@@ -15,9 +15,16 @@ int main(void) {
     ps2_rt_set_pad_buttons(&rt, PS2_PAD_START);
     int rcm = ps2_rt_step_menu(&rt);
 
-    printf("seg0=%d f0=%d f1=%d menu=%d state=%d cursor=%u frames=%u\n",
-           rc0, rcp0, rcp1, rcm, (int)rt.state, rt.menu_cursor, rt.frame_count);
+    int rcg = ps2_rt_enter_gameplay(&rt);
+    ps2_rt_set_pad_buttons(&rt, PS2_PAD_CROSS);
+    for (int i = 0; i < 3; i++) {
+        ps2_rt_step_gameplay(&rt);
+    }
+
+    printf("seg0=%d logo=(%d,%d) menu=%d game=%d state=%d ticks=%u pos_x=%d frames=%u\n",
+           rc0, rcp0, rcp1, rcm, rcg, (int)rt.state, rt.game_ticks, rt.kart_pos_x, rt.frame_count);
 
     ps2_rt_shutdown(&rt);
-    return (rc0 == 0 && rcp0 == 0 && rcp1 == 0 && rcm == 0 && rt.state == RT_STATE_MENU && rt.menu_cursor == 1u) ? 0 : 1;
+    return (rc0 == 0 && rcp0 == 0 && rcp1 == 0 && rcm == 0 && rcg == 0 &&
+            rt.state == RT_STATE_GAMEPLAY && rt.game_ticks == 3u && rt.kart_pos_x == 12) ? 0 : 1;
 }

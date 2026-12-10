@@ -35,7 +35,8 @@
 typedef enum {
     RT_STATE_BOOT = 0,
     RT_STATE_LOGO = 1,
-    RT_STATE_MENU = 2
+    RT_STATE_MENU = 2,
+    RT_STATE_GAMEPLAY = 3
 } ps2_rt_state_t;
 
 typedef struct {
@@ -58,6 +59,8 @@ typedef struct {
     ps2_rt_state_t state;
     uint32_t pad_buttons;
     uint32_t menu_cursor;
+    uint32_t game_ticks;
+    int32_t  kart_pos_x;
 } ps2_runtime_ctx_t;
 
 int      ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
@@ -70,6 +73,8 @@ int      ps2_rt_load_logo_header(ps2_runtime_ctx_t *ctx, const char *logo_ps2_pa
 int      ps2_rt_present_logo_frame(ps2_runtime_ctx_t *ctx, uint32_t chunk_idx);
 void     ps2_rt_set_pad_buttons(ps2_runtime_ctx_t *ctx, uint32_t buttons);
 int      ps2_rt_step_menu(ps2_runtime_ctx_t *ctx);
+int      ps2_rt_enter_gameplay(ps2_runtime_ctx_t *ctx);
+int      ps2_rt_step_gameplay(ps2_runtime_ctx_t *ctx);
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr);
 uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr);
 void     ps2_rt_gs_write64(ps2_runtime_ctx_t *ctx, uint32_t reg_offset, uint64_t val);

@@ -185,6 +185,30 @@ int ps2_rt_step_menu(ps2_runtime_ctx_t *ctx) {
     return 0;
 }
 
+int ps2_rt_enter_gameplay(ps2_runtime_ctx_t *ctx) {
+    if (!ctx) return -1;
+    if (ctx->state != RT_STATE_MENU && ctx->state != RT_STATE_GAMEPLAY) {
+        return -2;
+    }
+    ctx->state = RT_STATE_GAMEPLAY;
+    ctx->game_ticks = 0u;
+    ctx->kart_pos_x = 0;
+    return 0;
+}
+
+int ps2_rt_step_gameplay(ps2_runtime_ctx_t *ctx) {
+    if (!ctx) return -1;
+    if (ctx->state != RT_STATE_GAMEPLAY) {
+        return -2;
+    }
+    if ((ctx->pad_buttons & PS2_PAD_CROSS) != 0u) {
+        ctx->kart_pos_x += 4;
+    }
+    ctx->game_ticks++;
+    ctx->frame_count++;
+    return 0;
+}
+
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr) {
     if (!ctx || !ctx->ee_mem || (size_t)vaddr + 4u > ctx->ee_mem_size) {
         return 0u;
