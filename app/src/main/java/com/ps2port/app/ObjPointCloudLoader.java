@@ -25,7 +25,7 @@ public class ObjPointCloudLoader {
                 int totalVertices,
                 float[] xyz,
                 float minX, float minY, float minZ,
-                float maxX, maxY, maxZ
+                float maxX, float maxY, float maxZ
         ) {
             this.sourceName = sourceName;
             this.totalVertices = totalVertices;
