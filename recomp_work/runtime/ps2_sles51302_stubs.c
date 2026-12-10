@@ -13,12 +13,9 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     if (!ctx->ee_mem) return -2;
     ctx->ee_mem_size = ram_bytes;
     ctx->disc_root_dir = disc_root_dir ? disc_root_dir : "./extracted_bkart";
-    ctx->seg0_loaded = 0;
     ctx->sbus_smflg = 0x0100u;
-    ctx->syscall_count = 0;
     ctx->disp_width = 640u;
     ctx->disp_height = 448u;
-    ctx->gs_writes = 0;
     return 0;
 }
 
@@ -28,6 +25,7 @@ void ps2_rt_shutdown(ps2_runtime_ctx_t *ctx) {
     ctx->ee_mem = NULL;
     ctx->ee_mem_size = 0;
     ctx->seg0_loaded = 0;
+    ctx->logo_loaded = 0;
 }
 
 int ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_path, char *out_buf, size_t out_sz) {
@@ -109,6 +107,30 @@ int ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path) {
     return 0;
 }
 
+int ps2_rt_load_logo_header(ps2_runtime_ctx_t *ctx, const char *logo_ps2_path) {
+    const char *path = logo_ps2_path ? logo_ps2_path : "cdrom0:\\LOGO.DSI;1";
+    if (!ctx || !ctx->ee_mem) return -1;
+    if ((size_t)ADDR_LOGO_STAGE_VADDR + LOGO_HEADER_BYTES > ctx->ee_mem_size) return -2;
+
+    long sz = ps2_rt_file_size(ctx, path);
+    if (sz <= 0) return -3;
+
+    size_t nr = ps2_rt_read_file_at(
+        ctx,
+        path,
+        0u,
+        ctx->ee_mem + ADDR_LOGO_STAGE_VADDR,
+        LOGO_HEADER_BYTES
+    );
+    if (nr != LOGO_HEADER_BYTES) return -4;
+
+    ctx->logo_loaded = 1;
+    ctx->logo_total_bytes = sz;
+    ctx->logo_u32_0 = ps2_rt_read_u32(ctx, ADDR_LOGO_STAGE_VADDR);
+    ctx->logo_u32_1 = ps2_rt_read_u32(ctx, ADDR_LOGO_STAGE_VADDR + 4u);
+    return 0;
+}
+
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr) {
     if (!ctx || !ctx->ee_mem || (size_t)vaddr + 4u > ctx->ee_mem_size) {
         return 0u;
@@ -132,7 +154,6 @@ void ps2_rt_gs_write64(ps2_runtime_ctx_t *ctx, uint32_t reg_offset, uint64_t val
     if (!ctx) return;
     ctx->gs_writes++;
     if (reg_offset == 0x1000u) {
-        /* PMODE / display enable stub */
         if (ctx->disp_width == 0) ctx->disp_width = 640u;
         if (ctx->disp_height == 0) ctx->disp_height = 448u;
     }

@@ -9,6 +9,8 @@
 #define ADDR_SEG0_OFF           0x00000080u
 #define ADDR_SEG0_FILESZ        0x0177500u
 #define ADDR_SEG0_MEMSZ         0x01c2280u
+#define ADDR_LOGO_STAGE_VADDR   0x01c50000u
+#define LOGO_HEADER_BYTES       64u
 
 #define ADDR_STR_CDROM0         0x00271dd8u
 #define ADDR_STR_ERR_FILE       0x00271d70u
@@ -29,6 +31,10 @@ typedef struct {
     size_t   ee_mem_size;
     const char *disc_root_dir;
     int      seg0_loaded;
+    int      logo_loaded;
+    long     logo_total_bytes;
+    uint32_t logo_u32_0;
+    uint32_t logo_u32_1;
     uint32_t sbus_smflg;
     uint32_t syscall_count;
     uint32_t disp_width;
@@ -42,6 +48,7 @@ int      ps2_rt_resolve_host_path(const ps2_runtime_ctx_t *ctx, const char *ps2_
 long     ps2_rt_file_size(const ps2_runtime_ctx_t *ctx, const char *ps2_path);
 size_t   ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path, size_t offset, void *dst, size_t len);
 int      ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path);
+int      ps2_rt_load_logo_header(ps2_runtime_ctx_t *ctx, const char *logo_ps2_path);
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr);
 uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr);
 void     ps2_rt_gs_write64(ps2_runtime_ctx_t *ctx, uint32_t reg_offset, uint64_t val);
