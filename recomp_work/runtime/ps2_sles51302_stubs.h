@@ -11,6 +11,7 @@
 #define ADDR_SEG0_MEMSZ         0x01c2280u
 #define ADDR_LOGO_STAGE_VADDR   0x01c50000u
 #define LOGO_HEADER_BYTES       64u
+#define LOGO_CHUNK_STRIDE       0x4000u
 
 #define ADDR_STR_CDROM0         0x00271dd8u
 #define ADDR_STR_ERR_FILE       0x00271d70u
@@ -36,6 +37,7 @@ typedef struct {
     uint32_t logo_u32_0;
     uint32_t logo_u32_1;
     uint32_t logo_active_chunk;
+    uint32_t logo_active_off;
     uint32_t sbus_smflg;
     uint32_t syscall_count;
     uint32_t disp_width;

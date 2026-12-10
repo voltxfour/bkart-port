@@ -126,18 +126,35 @@ int ps2_rt_load_logo_header(ps2_runtime_ctx_t *ctx, const char *logo_ps2_path) {
 
     ctx->logo_loaded = 1;
     ctx->logo_total_bytes = sz;
+    ctx->logo_active_off = 0u;
     ctx->logo_u32_0 = ps2_rt_read_u32(ctx, ADDR_LOGO_STAGE_VADDR);
     ctx->logo_u32_1 = ps2_rt_read_u32(ctx, ADDR_LOGO_STAGE_VADDR + 4u);
     return 0;
 }
 
 int ps2_rt_present_logo_frame(ps2_runtime_ctx_t *ctx, uint32_t chunk_idx) {
-    if (!ctx) return -1;
+    const char *path = "cdrom0:\\LOGO.DSI;1";
+    if (!ctx || !ctx->ee_mem) return -1;
     if (!ctx->logo_loaded) {
-        int r = ps2_rt_load_logo_header(ctx, "cdrom0:\\LOGO.DSI;1");
+        int r = ps2_rt_load_logo_header(ctx, path);
         if (r != 0) return r;
     }
+
+    size_t off = (size_t)chunk_idx * (size_t)LOGO_CHUNK_STRIDE;
+    if (ctx->logo_total_bytes > 0 && (long)(off + LOGO_HEADER_BYTES) > ctx->logo_total_bytes) {
+        return -2;
+    }
+    if ((size_t)ADDR_LOGO_STAGE_VADDR + LOGO_HEADER_BYTES > ctx->ee_mem_size) {
+        return -3;
+    }
+
+    size_t nr = ps2_rt_read_file_at(ctx, path, off, ctx->ee_mem + ADDR_LOGO_STAGE_VADDR, LOGO_HEADER_BYTES);
+    if (nr != LOGO_HEADER_BYTES) return -4;
+
     ctx->logo_active_chunk = chunk_idx;
+    ctx->logo_active_off = (uint32_t)off;
+    ctx->logo_u32_0 = ps2_rt_read_u32(ctx, ADDR_LOGO_STAGE_VADDR);
+    ctx->logo_u32_1 = ps2_rt_read_u32(ctx, ADDR_LOGO_STAGE_VADDR + 4u);
     ps2_rt_gs_write64(ctx, 0x1000u, 0x0000000000000101ull);
     ctx->frame_count++;
     return 0;
