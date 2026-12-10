@@ -121,7 +121,6 @@ public class MainActivity extends Activity {
     }
 
     private void stepSimulation(float dt, long nowNs) {
-        (void) nowNs;
         float maxSpeed = 320f;
         float accelRate = 420f;
         float brakeRate = 480f;
