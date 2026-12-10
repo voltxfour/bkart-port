@@ -356,7 +356,7 @@ public class MainActivity extends Activity {
         KartPlayView(Context ctx) {
             super(ctx);
             pointPaint.setStyle(Paint.Style.FILL);
-            pointPaint.setColor(Color.parseColor("#80CBC4"));
+            pointPaint.setColor(Color.parseColor("#FF4081"));
             pointCloud = ObjPointCloudLoader.load(ctx, "bomberman/rec14_sub07_t0.obj", 1500);
             trackPaint.setStyle(Paint.Style.STROKE);
             trackPaint.setStrokeWidth(72f);
@@ -442,7 +442,7 @@ public class MainActivity extends Activity {
                 for (int i = 0; i < pts; i++) {
                     float px = cx + (xyz[i * 3] - midX) * pScale;
                     float py = cy + (xyz[i * 3 + 2] - midZ) * pScale;
-                    canvas.drawCircle(px, py, 2.4f, pointPaint);
+                    canvas.drawCircle(px, py, 4.5f, pointPaint);
                 }
             }
 
@@ -454,7 +454,8 @@ public class MainActivity extends Activity {
             canvas.drawText(hud, 24f, 52f, hudPaint);
 
             if (activeShowFps) {
-                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "");
+                int pcCount = (pointCloud != null) ? pointCloud.getPointCount() : -1;
+                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount;
                 Paint subHud = new Paint(hudPaint);
                 subHud.setTextSize(26f);
                 subHud.setColor(Color.parseColor("#80DEEA"));

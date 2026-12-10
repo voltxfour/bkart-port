@@ -120,15 +120,16 @@ public class ObjPointCloudLoader {
         String line;
         while ((line = br.readLine()) != null) {
             String s = line.trim();
-            if (!s.startsWith("v ")) {
+            if (!s.startsWith("v") || s.startsWith("vt") || s.startsWith("vn") || s.startsWith("vp")) {
                 continue;
             }
-            String[] parts = s.split("\\s+");
-            if (parts.length >= 4) {
+            String rest = s.substring(1).trim();
+            String[] parts = rest.split("\\s+");
+            if (parts.length >= 3) {
                 try {
-                    float x = Float.parseFloat(parts[1]);
-                    float y = Float.parseFloat(parts[2]);
-                    float z = Float.parseFloat(parts[3]);
+                    float x = Float.parseFloat(parts[0]);
+                    float y = Float.parseFloat(parts[1]);
+                    float z = Float.parseFloat(parts[2]);
                     out.add(x);
                     out.add(y);
                     out.add(z);
