@@ -19,12 +19,10 @@ int main(void) {
 
     int rc0 = ps2_rt_load_seg0(&rt, "cdrom0:\\SLES_513.02;1");
 
-    /* Catat ra & sp awal, lalu siapkan slot stack sebelum epilog 0x0010ab2c */
     uint32_t init_sp = rt.gpr[29];
     uint32_t init_ra = rt.gpr[31];
     printf("pre-mips: sp=0x%08x ra=0x%08x\n", init_sp, init_ra);
 
-    /* Pada 0x0010ab2c, epilog memuat ra dari 0x70($sp) (saat sp=0x01dfff00 -> 0x01dfff70) */
     uint32_t stack_ret_slot = 0x01dfff70u;
     uint32_t caller_ret_addr = 0x001001a0u;
     if (rt.ee_mem && (size_t)stack_ret_slot + 4u <= rt.ee_mem_size) {
@@ -35,7 +33,31 @@ int main(void) {
     }
     dump_words(&rt, 0x01dfff60u, 8u);
 
-    int rcmips = ps2_rt_step_mips(&rt, 65536u);
+    int rcmips = 0;
+    uint32_t prev_slot = ps2_rt_read_u32(&rt, stack_ret_slot);
+    for (uint32_t step = 0u; step < 65536u; step++) {
+        uint32_t cur_pc = rt.pc;
+        uint32_t cur_slot = ps2_rt_read_u32(&rt, stack_ret_slot);
+        if (cur_slot != prev_slot) {
+            printf("slot-change @step=%u pc=0x%08x: [01dfff70] 0x%08x -> 0x%08x sp=0x%08x ra=0x%08x\n",
+                   step, cur_pc, prev_slot, cur_slot, rt.gpr[29], rt.gpr[31]);
+            prev_slot = cur_slot;
+        }
+        if (cur_pc == 0x0010ab2cu || cur_pc == 0x0010ab40u) {
+            printf("before-insn @pc=0x%08x (step=%u): sp=0x%08x ra=0x%08x [01dfff70]=0x%08x\n",
+                   cur_pc, step, rt.gpr[29], rt.gpr[31], cur_slot);
+        }
+        rcmips = ps2_rt_step_mips(&rt, 1u);
+        if (cur_pc == 0x0010ab2cu || cur_pc == 0x0010ab40u) {
+            printf("after-insn  @pc=0x%08x -> next_pc=0x%08x: sp=0x%08x ra=0x%08x [01dfff70]=0x%08x\n",
+                   cur_pc, rt.pc, rt.gpr[29], rt.gpr[31], ps2_rt_read_u32(&rt, stack_ret_slot));
+        }
+        if (rcmips != 0 || rt.pc == 0u || rt.pc < ADDR_SEG0_VADDR ||
+            rt.pc >= ADDR_SEG0_VADDR + ADDR_SEG0_FILESZ) {
+            break;
+        }
+    }
+
     dump_words(&rt, 0x0010ab20u, 8u);
     dump_words(&rt, 0x01dfff60u, 8u);
     printf("regs: v0=0x%08x s0=0x%08x s1=0x%08x s2=0x%08x s3=0x%08x sp=0x%08x ra=0x%08x\n",
