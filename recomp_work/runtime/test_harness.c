@@ -20,6 +20,8 @@ int main(void) {
     int rc0 = ps2_rt_load_seg0(&rt, "cdrom0:\\SLES_513.02;1");
     int rcmips = ps2_rt_step_mips(&rt, 4096u);
     dump_words(&rt, 0x0010aa08u, 8u);
+    printf("regs: v0=0x%08x v1=0x%08x a0=0x%08x sp=0x%08x ra=0x%08x\n",
+           rt.gpr[2], rt.gpr[3], rt.gpr[4], rt.gpr[29], rt.gpr[31]);
 
     int rcp0 = ps2_rt_present_logo_frame(&rt, 0u);
     ps2_rt_set_pad_buttons(&rt, PS2_PAD_START);
