@@ -112,6 +112,9 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
     } else if (op == 0u && funct == 43u) {
         if (rd != 0u) ctx->gpr[rd] = (ctx->gpr[rs] < ctx->gpr[rt]) ? 1u : 0u;
         *next_pc_out = next_pc;
+    } else if (op == 0u && funct == 45u) {
+        if (rd != 0u) ctx->gpr[rd] = ctx->gpr[rs] + ctx->gpr[rt];
+        *next_pc_out = next_pc;
     } else if (op == 2u) {
         uint32_t target = ((ctx->pc + 4u) & 0xF0000000u) | ((w & 0x03FFFFFFu) << 2);
         ctx->branch_count++;
@@ -145,7 +148,7 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         } else {
             *next_pc_out = next_pc;
         }
-    } else if (op == 9u) {
+    } else if (op == 9u || op == 25u) {
         if (rt != 0u) ctx->gpr[rt] = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
         *next_pc_out = next_pc;
     } else if (op == 12u) {
