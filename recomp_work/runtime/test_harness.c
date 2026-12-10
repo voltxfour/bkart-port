@@ -18,8 +18,26 @@ int main(void) {
     }
 
     int rc0 = ps2_rt_load_seg0(&rt, "cdrom0:\\SLES_513.02;1");
+
+    /* Catat ra & sp awal, lalu siapkan slot stack sebelum epilog 0x0010ab2c */
+    uint32_t init_sp = rt.gpr[29];
+    uint32_t init_ra = rt.gpr[31];
+    printf("pre-mips: sp=0x%08x ra=0x%08x\n", init_sp, init_ra);
+
+    /* Pada 0x0010ab2c, epilog memuat ra dari 0x70($sp) (saat sp=0x01dfff00 -> 0x01dfff70) */
+    uint32_t stack_ret_slot = 0x01dfff70u;
+    uint32_t caller_ret_addr = 0x001001a0u;
+    if (rt.ee_mem && (size_t)stack_ret_slot + 4u <= rt.ee_mem_size) {
+        rt.ee_mem[stack_ret_slot + 0] = (uint8_t)(caller_ret_addr & 0xFFu);
+        rt.ee_mem[stack_ret_slot + 1] = (uint8_t)((caller_ret_addr >> 8) & 0xFFu);
+        rt.ee_mem[stack_ret_slot + 2] = (uint8_t)((caller_ret_addr >> 16) & 0xFFu);
+        rt.ee_mem[stack_ret_slot + 3] = (uint8_t)((caller_ret_addr >> 24) & 0xFFu);
+    }
+    dump_words(&rt, 0x01dfff60u, 8u);
+
     int rcmips = ps2_rt_step_mips(&rt, 65536u);
     dump_words(&rt, 0x0010ab20u, 8u);
+    dump_words(&rt, 0x01dfff60u, 8u);
     printf("regs: v0=0x%08x s0=0x%08x s1=0x%08x s2=0x%08x s3=0x%08x sp=0x%08x ra=0x%08x\n",
            rt.gpr[2], rt.gpr[16], rt.gpr[17], rt.gpr[18], rt.gpr[19], rt.gpr[29], rt.gpr[31]);
 
