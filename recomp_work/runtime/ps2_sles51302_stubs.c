@@ -16,6 +16,9 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     ctx->seg0_loaded = 0;
     ctx->sbus_smflg = 0x0100u;
     ctx->syscall_count = 0;
+    ctx->disp_width = 640u;
+    ctx->disp_height = 448u;
+    ctx->gs_writes = 0;
     return 0;
 }
 
@@ -125,16 +128,27 @@ uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr) {
     return 0u;
 }
 
+void ps2_rt_gs_write64(ps2_runtime_ctx_t *ctx, uint32_t reg_offset, uint64_t val) {
+    if (!ctx) return;
+    ctx->gs_writes++;
+    if (reg_offset == 0x1000u) {
+        /* PMODE / display enable stub */
+        if (ctx->disp_width == 0) ctx->disp_width = 640u;
+        if (ctx->disp_height == 0) ctx->disp_height = 448u;
+    }
+    (void)val;
+}
+
 int32_t ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
     int32_t signed_code = (int32_t)(int16_t)(sys_code & 0xFFFFu);
     if (ctx) {
         ctx->syscall_count++;
     }
     switch (signed_code) {
-        case 35:  /* FlushCache / cache helper stub */
-        case 90:  /* AddIntcHandler stub */
-        case 91:  /* RemoveIntcHandler stub */
-        case 116: /* EnableIntc / interrupt enable stub */
+        case 35:
+        case 90:
+        case 91:
+        case 116:
             return 0;
         default:
             fprintf(stderr, "[ps2_rt] unhandled syscall code=%d (raw=0x%x)\n", signed_code, sys_code);

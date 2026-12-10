@@ -12,14 +12,17 @@
 
 #define ADDR_STR_CDROM0         0x00271dd8u
 #define ADDR_STR_ERR_FILE       0x00271d70u
+#define ADDR_STR_LOGO_DSI       0x0025d688u
 
 #define ADDR_FN_CD_SEARCH_OPEN  0x00111710u
 #define ADDR_FN_CD_SEARCH_SUB   0x00105d50u
 #define ADDR_FN_PATH_NORM_CD    0x001117b0u
+#define ADDR_FN_GS_DISP_BLOCK   0x0011a9a0u
 #define ADDR_FN_VSNPRINTF_LIKE  0x001fdb50u
 #define ADDR_FN_LOG_ERR_LIKE    0x001fd790u
 
 #define MMIO_SBUS_SMFLG         0x10001810u
+#define MMIO_GS_BASE            0x12000000u
 
 typedef struct {
     uint8_t *ee_mem;
@@ -28,6 +31,9 @@ typedef struct {
     int      seg0_loaded;
     uint32_t sbus_smflg;
     uint32_t syscall_count;
+    uint32_t disp_width;
+    uint32_t disp_height;
+    uint32_t gs_writes;
 } ps2_runtime_ctx_t;
 
 int      ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
@@ -38,6 +44,7 @@ size_t   ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path,
 int      ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path);
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr);
 uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr);
+void     ps2_rt_gs_write64(ps2_runtime_ctx_t *ctx, uint32_t reg_offset, uint64_t val);
 int32_t  ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code);
 
 #endif /* PS2_SLES51302_STUBS_H */

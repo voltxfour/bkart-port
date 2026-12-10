@@ -9,14 +9,12 @@ int main(void) {
     }
 
     int rc = ps2_rt_load_seg0(&rt, "cdrom0:\\SLES_513.02;1");
-    uint32_t entry_w = ps2_rt_read_u32(&rt, ADDR_ENTRY_POINT);
-    uint32_t smflg = ps2_rt_mmio_read_u32(&rt, MMIO_SBUS_SMFLG);
-    int32_t s_intc = ps2_rt_syscall(&rt, 116u);
-    int32_t s_addh = ps2_rt_syscall(&rt, 90u);
+    ps2_rt_gs_write64(&rt, 0x1000u, 0x0000000000000101ull);
+    long logo_sz = ps2_rt_file_size(&rt, "cdrom0:\\LOGO.DSI;1");
 
-    printf("load_seg0=%d entry=0x%08x smflg=0x%08x sys116=%d sys90=%d count=%u\n",
-           rc, entry_w, smflg, s_intc, s_addh, rt.syscall_count);
+    printf("load_seg0=%d disp=%ux%u gs_writes=%u logo_dsi_size=%ld\n",
+           rc, rt.disp_width, rt.disp_height, rt.gs_writes, logo_sz);
 
     ps2_rt_shutdown(&rt);
-    return (rc == 0 && entry_w != 0u && smflg == 0x0100u) ? 0 : 1;
+    return (rc == 0 && rt.gs_writes == 1u) ? 0 : 1;
 }
