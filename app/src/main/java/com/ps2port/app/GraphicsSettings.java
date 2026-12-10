@@ -14,6 +14,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.util.TypedValue;
 
 public class GraphicsSettings {
     private static final String PREFS_NAME = "bkart_settings_v2";
