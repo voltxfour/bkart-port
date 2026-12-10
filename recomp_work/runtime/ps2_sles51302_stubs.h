@@ -19,11 +19,15 @@
 #define ADDR_FN_VSNPRINTF_LIKE  0x001fdb50u
 #define ADDR_FN_LOG_ERR_LIKE    0x001fd790u
 
+#define MMIO_SBUS_SMFLG         0x10001810u
+
 typedef struct {
     uint8_t *ee_mem;
     size_t   ee_mem_size;
     const char *disc_root_dir;
     int      seg0_loaded;
+    uint32_t sbus_smflg;
+    uint32_t syscall_count;
 } ps2_runtime_ctx_t;
 
 int      ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_dir);
@@ -33,6 +37,7 @@ long     ps2_rt_file_size(const ps2_runtime_ctx_t *ctx, const char *ps2_path);
 size_t   ps2_rt_read_file_at(const ps2_runtime_ctx_t *ctx, const char *ps2_path, size_t offset, void *dst, size_t len);
 int      ps2_rt_load_seg0(ps2_runtime_ctx_t *ctx, const char *elf_ps2_path);
 uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr);
-void     ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code);
+uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr);
+int32_t  ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code);
 
 #endif /* PS2_SLES51302_STUBS_H */

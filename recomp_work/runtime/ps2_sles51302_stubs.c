@@ -14,6 +14,8 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     ctx->ee_mem_size = ram_bytes;
     ctx->disc_root_dir = disc_root_dir ? disc_root_dir : "./extracted_bkart";
     ctx->seg0_loaded = 0;
+    ctx->sbus_smflg = 0x0100u;
+    ctx->syscall_count = 0;
     return 0;
 }
 
@@ -115,8 +117,27 @@ uint32_t ps2_rt_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t vaddr) {
          | ((uint32_t)p[3] << 24);
 }
 
-void ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
-    (void)ctx;
+uint32_t ps2_rt_mmio_read_u32(const ps2_runtime_ctx_t *ctx, uint32_t addr) {
+    if (!ctx) return 0u;
+    if (addr == MMIO_SBUS_SMFLG) {
+        return ctx->sbus_smflg;
+    }
+    return 0u;
+}
+
+int32_t ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
     int32_t signed_code = (int32_t)(int16_t)(sys_code & 0xFFFFu);
-    fprintf(stderr, "[ps2_rt] syscall code=%d (raw=0x%x)\n", signed_code, sys_code);
+    if (ctx) {
+        ctx->syscall_count++;
+    }
+    switch (signed_code) {
+        case 35:  /* FlushCache / cache helper stub */
+        case 90:  /* AddIntcHandler stub */
+        case 91:  /* RemoveIntcHandler stub */
+        case 116: /* EnableIntc / interrupt enable stub */
+            return 0;
+        default:
+            fprintf(stderr, "[ps2_rt] unhandled syscall code=%d (raw=0x%x)\n", signed_code, sys_code);
+            return 0;
+    }
 }
