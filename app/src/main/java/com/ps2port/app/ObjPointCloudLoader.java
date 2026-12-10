@@ -18,14 +18,14 @@ public class ObjPointCloudLoader {
         public final int totalVertices;
         public final float[] xyz;
         public final float minX, minY, minZ;
-        public final float maxX, maxY, maxZ;
+        public final float maxX, float maxY, float maxZ;
 
         public PointCloud(
                 String sourceName,
                 int totalVertices,
                 float[] xyz,
                 float minX, float minY, float minZ,
-                float maxX, maxY, maxZ
+                float maxX, float maxY, float maxZ
         ) {
             this.sourceName = sourceName;
             this.totalVertices = totalVertices;
