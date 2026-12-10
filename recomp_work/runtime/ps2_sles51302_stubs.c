@@ -43,6 +43,11 @@ static void ps2_rt_write_u64_raw(ps2_runtime_ctx_t *ctx, uint32_t vaddr, uint64_
 static int ps2_rt_try_hook_target(ps2_runtime_ctx_t *ctx, uint32_t target, uint32_t *next_pc_out) {
     if (!ctx || !next_pc_out) return 0;
     switch (target) {
+        case 0x0010aa10u:
+            ctx->gpr[2] = 0u;
+            ctx->hook_hits++;
+            *next_pc_out = ctx->gpr[31];
+            return 1;
         case ADDR_FN_GS_DISP_BLOCK:
             ps2_rt_gs_write64(ctx, 0x1000u, 0x0000000000000101ull);
             ctx->gpr[2] = 0u;
