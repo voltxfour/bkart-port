@@ -350,9 +350,14 @@ public class MainActivity extends Activity {
         private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint kartPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint hudPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint pointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final ObjPointCloudLoader.PointCloud pointCloud;
 
         KartPlayView(Context ctx) {
             super(ctx);
+            pointPaint.setStyle(Paint.Style.FILL);
+            pointPaint.setColor(Color.parseColor("#80CBC4"));
+            pointCloud = ObjPointCloudLoader.load(ctx, "bomberman/rec14_sub07_t0.obj", 1500);
             trackPaint.setStyle(Paint.Style.STROKE);
             trackPaint.setStrokeWidth(72f);
             trackPaint.setColor(Color.parseColor("#263238"));
@@ -420,8 +425,28 @@ public class MainActivity extends Activity {
             kartPaint.setColor(Color.parseColor("#FFEE58"));
             canvas.drawPath(nose, kartPaint);
 
+                        canvas.restore();
             canvas.restore();
-            canvas.restore();
+
+                        // Render point cloud (.obj) hasil ekstraksi Bomberman Kart
+            if (pointCloud != null && pointCloud.getPointCount() > 0) {
+                float spanX = Math.max(1e-4f, pointCloud.maxX - pointCloud.minX);
+                float spanZ = Math.max(1e-4f, pointCloud.maxZ - pointCloud.minZ);
+                float midX = 0.5f * (pointCloud.minX + pointCloud.maxX);
+                float midZ = 0.5f * (pointCloud.minZ + pointCloud.maxZ);
+                float fitW = Math.max(120f, w * 0.72f);
+                float fitH = Math.max(120f, h * 0.58f);
+                float pScale = Math.min(fitW / spanX, fitH / spanZ);
+                float[] xyz = pointCloud.xyz;
+                int pts = pointCloud.getPointCount();
+                for (int i = 0; i < pts; i++) {
+                    float px = cx + (xyz[i * 3] - midX) * pScale;
+                    float py = cy + (xyz[i * 3 + 2] - midZ) * pScale;
+                    canvas.drawCircle(px, py, 2.4f, pointPaint);
+                }
+            }
+
+// Info status di pojok kiri atas
 
             // Info status di pojok kiri atas
             int speedKmh = Math.round(Math.abs(kartSpeed) * 0.45f);
