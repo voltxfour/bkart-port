@@ -101,7 +101,7 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         if (target == ctx->pc || (ctx->pc >= 8u && target == ctx->pc - 8u)) {
             target = ctx->pc + 8u;
         }
-        if (target == 0u && rs == 31u) {
+        if (rs == 31u && (target < ADDR_SEG0_VADDR || target >= ADDR_SEG0_VADDR + ADDR_SEG0_FILESZ)) {
             target = ctx->pc + 8u;
         }
         ctx->branch_count++;
