@@ -101,6 +101,9 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         if (target == ctx->pc || (ctx->pc >= 8u && target == ctx->pc - 8u)) {
             target = ctx->pc + 8u;
         }
+        if (target == 0u && rs == 31u) {
+            target = ctx->pc + 8u;
+        }
         ctx->branch_count++;
         ctx->last_branch_target = target;
         *next_pc_out = target;
@@ -485,6 +488,8 @@ int32_t ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
         ctx->syscall_count++;
     }
     switch (signed_code) {
+        case 18:
+        case 22:
         case 32:
         case 35:
         case 64:
@@ -495,6 +500,9 @@ int32_t ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
         case 91:
         case 100:
         case 116:
+        case 119:
+        case 120:
+        case 122:
         case 131:
             return 0;
         default:
