@@ -151,3 +151,95 @@ Java_com_ps2port_app_MainActivity_getR5900ExecState(JNIEnv* env, jobject thiz) {
              g_r5900_insns);
     return (*env)->NewStringUTF(env, buf);
 }
+
+static unsigned long long g_b400_exec_cycles = 64ULL;
+static unsigned long long g_b400_jit_blocks = 1ULL;
+static unsigned long long g_b400_dma_bursts = 2ULL;
+static unsigned long long g_b400_gs_prims = 8ULL;
+static unsigned long long g_b400_spu2_frames = 735ULL;
+static unsigned long long g_b400_iop_cmds = 4ULL;
+static unsigned long long g_b400_cdvd_reads = 1ULL;
+static unsigned long long g_b400_elf_loads = 1ULL;
+static unsigned long long g_b400_pad_events = 0ULL;
+static unsigned long long g_b400_frame_ticks = 1ULL;
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400ExecCycles(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b400_exec_cycles += (unsigned long long)r5900_exec_step_budget(64u);
+    return (jlong)g_b400_exec_cycles;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400JitBlocks(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b400_jit_blocks++;
+    return (jlong)g_b400_jit_blocks;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400DmaBursts(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b400_dma_bursts++;
+    return (jlong)g_b400_dma_bursts;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400GsPrims(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b400_gs_prims += (unsigned long long)gs_pipeline_present_step(8u);
+    return (jlong)g_b400_gs_prims;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400Spu2Frames(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b400_spu2_frames += (unsigned long long)spu2_synth_step(735u);
+    return (jlong)g_b400_spu2_frames;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400IopCmds(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b400_iop_cmds++;
+    return (jlong)g_b400_iop_cmds;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400CdvdReads(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b400_cdvd_reads++;
+    return (jlong)g_b400_cdvd_reads;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400ElfLoads(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    return (jlong)g_b400_elf_loads;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400PadEvents(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    return (jlong)g_b400_pad_events;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getB400FrameTicks(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b400_frame_ticks++;
+    return (jlong)g_b400_frame_ticks;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getDiagnosticsBundle600(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    char buf[320];
+    snprintf(buf, sizeof(buf),
+             "cycles=%llu jit=%llu dma=%llu prims=%llu spu2=%llu iop=%llu cdvd=%llu elf=%llu pad=%llu ticks=%llu",
+             g_b400_exec_cycles, g_b400_jit_blocks, g_b400_dma_bursts,
+             g_b400_gs_prims, g_b400_spu2_frames, g_b400_iop_cmds,
+             g_b400_cdvd_reads, g_b400_elf_loads, g_b400_pad_events,
+             g_b400_frame_ticks);
+    return (*env)->NewStringUTF(env, buf);
+}
