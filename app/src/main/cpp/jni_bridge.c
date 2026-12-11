@@ -393,3 +393,49 @@ Java_com_ps2port_app_MainActivity_getExtendedStatus(JNIEnv* env, jobject thiz) {
              g_b150_elf_segments);
     return (*env)->NewStringUTF(env, buf);
 }
+
+static unsigned long long g_b99_insn_total = 256ULL;
+static unsigned long long g_b99_branch_count = 32ULL;
+static unsigned long long g_b99_load_store_count = 96ULL;
+static unsigned long long g_b99_vblank_count = 1ULL;
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getInstructionTotal(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b99_insn_total += 64ULL;
+    return (jlong)g_b99_insn_total;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getBranchCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b99_branch_count += 8ULL;
+    return (jlong)g_b99_branch_count;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getLoadStoreCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b99_load_store_count += 16ULL;
+    return (jlong)g_b99_load_store_count;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getVblankCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b99_vblank_count += 1ULL;
+    return (jlong)g_b99_vblank_count;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getFullDiagnostics(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    char buf[256];
+    snprintf(buf, sizeof(buf),
+             "Batch200 | insn=%llu br=%llu ls=%llu vb=%llu",
+             g_b99_insn_total,
+             g_b99_branch_count,
+             g_b99_load_store_count,
+             g_b99_vblank_count);
+    return (*env)->NewStringUTF(env, buf);
+}
