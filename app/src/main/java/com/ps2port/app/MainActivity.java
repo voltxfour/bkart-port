@@ -84,6 +84,8 @@ public class MainActivity extends Activity {
 
     public native String getDiagnosticsBundle400();
 
+    public native String getDiagnosticsBundle200();
+
     private final Runnable gameLoopRunnable = new Runnable() {
         @Override
         public void run() {
@@ -496,6 +498,17 @@ public class MainActivity extends Activity {
         return "r5900_state=active tick=" + liveTickCount + " snd=" + liveAudioSamples;
     }
 
+
+
+    private String buildBatch200Summary() {
+        String nativeBundle;
+        try {
+            nativeBundle = getDiagnosticsBundle200();
+        } catch (UnsatisfiedLinkError ignored) {
+            nativeBundle = buildBatch400Summary();
+        }
+        return "Batch200 | " + nativeBundle;
+    }
 
     private String buildBatch400Summary() {
         String nativeBundle;
