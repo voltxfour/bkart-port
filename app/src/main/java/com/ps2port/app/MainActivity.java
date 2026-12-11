@@ -336,6 +336,7 @@ public class MainActivity extends Activity {
         root.addView(bottomBar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
 
+        attachSaveLogButtonIfPossible(root);
         setContentView(root);
     }
 
@@ -514,6 +515,32 @@ public class MainActivity extends Activity {
         syncLiveTelemetryCounters();
     }
 
+
+    private void attachSaveLogButtonIfPossible(ViewGroup root) {
+        if (root == null) {
+            return;
+        }
+        Button saveBtn = new Button(this);
+        saveBtn.setText("Simpan Log APK");
+        saveBtn.setTextColor(Color.WHITE);
+        saveBtn.setTextSize(12f);
+        saveBtn.setAllCaps(false);
+        saveBtn.setOnClickListener(v -> {
+            appendApkLogEntry(buildJalurBTelemetryLine());
+            String savedPath = saveApkLogToFile();
+            if (savedPath != null && !savedPath.isEmpty()) {
+                appendApkLogEntry("saved=" + savedPath);
+            }
+        });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        lp.topMargin = 16;
+        lp.rightMargin = 16;
+        root.addView(saveBtn, lp);
+    }
+
     private void refreshFramebufferNow() {
         if (playView != null) {
             playView.invalidate();
@@ -528,16 +555,24 @@ public class MainActivity extends Activity {
         }
     }
 
+    private synchronized void appendApkLogEntry(String line) {
+        if (line == null || line.isEmpty()) {
+            line = buildJalurBTelemetryLine();
+        }
+        apkLogBuffer.add(line);
+        trimApkLogBufferIfNeeded(500);
+    }
+
     private synchronized String saveApkLogToFile() {
         trimApkLogBufferIfNeeded(500);
         if (apkLogBuffer.isEmpty()) {
-            apkLogBuffer.add(lastPadTelemetryPrefix);
+            appendApkLogEntry(buildJalurBTelemetryLine());
         }
         java.io.File outDir = new java.io.File("/sdcard/ps2port");
         if (!outDir.exists() && !outDir.mkdirs()) {
             outDir = getFilesDir();
         }
-        java.io.File outFile = new java.io.File(outDir, "bkart_apk_log.txt");
+        java.io.File outFile = new java.io.File(outDir, "ps2_port_log_latest.txt");
         try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile, false)) {
             for (String line : apkLogBuffer) {
                 fos.write((line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
