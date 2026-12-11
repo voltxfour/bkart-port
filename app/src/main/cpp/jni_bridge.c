@@ -289,3 +289,17 @@ Java_com_ps2port_app_MainActivity_getDiagnosticsBundle600(JNIEnv* env, jobject t
              g_b400_frame_ticks);
     return (*env)->NewStringUTF(env, buf);
 }
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getDiagnosticsBundle400(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    b400_exercise_hooks_once();
+    char buf[360];
+    snprintf(buf, sizeof(buf),
+             "Batch400 | cycles=%llu jit=%llu dma=%llu prims=%llu spu2=%llu iop=%llu cdvd=%llu elf=%llu pad=%llu ticks=%llu",
+             g_b400_exec_cycles, g_b400_jit_blocks, g_b400_dma_bursts,
+             g_b400_gs_prims, g_b400_spu2_frames, g_b400_iop_cmds,
+             g_b400_cdvd_reads, g_b400_elf_loads, g_b400_pad_events,
+             g_b400_frame_ticks);
+    return (*env)->NewStringUTF(env, buf);
+}
