@@ -82,6 +82,8 @@ public class MainActivity extends Activity {
 
     public native short[] getSpu2PcmBuffer();
 
+    public native String getDiagnosticsBundle400();
+
     private final Runnable gameLoopRunnable = new Runnable() {
         @Override
         public void run() {
@@ -492,6 +494,17 @@ public class MainActivity extends Activity {
     private String getR5900ExecState() {
         syncLiveTelemetryCounters();
         return "r5900_state=active tick=" + liveTickCount + " snd=" + liveAudioSamples;
+    }
+
+
+    private String buildBatch400Summary() {
+        String nativeBundle;
+        try {
+            nativeBundle = getDiagnosticsBundle400();
+        } catch (UnsatisfiedLinkError ignored) {
+            nativeBundle = getDiagnosticsBundle600();
+        }
+        return "Batch400 | " + nativeBundle;
     }
 
     private String getDiagnosticsBundle600() {
