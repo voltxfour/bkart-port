@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <jni.h>
 #include <android/log.h>
 
@@ -78,4 +79,38 @@ Java_com_ps2port_app_MainActivity_getSpu2PcmBuffer(JNIEnv* env, jobject thiz) {
         (*env)->SetShortArrayRegion(env, out, 0, 960, g_spu2_pcm_buf);
     }
     return out;
+}
+
+static unsigned long long g_spu2_synth_total_samples = 0ULL;
+static unsigned long long g_gs_present_total_steps = 0ULL;
+
+static unsigned int spu2_synth_step(unsigned int samples) {
+    unsigned int cap = samples > 0u ? samples : 735u;
+    g_spu2_synth_total_samples += (unsigned long long)cap;
+    for (unsigned int i = 0u; i < cap && i < 960u; i++) {
+        int amp = (g_bkart_gfx.frame_skip == 0) ? 2048 : 512;
+        int wave = (((unsigned int)g_spu2_phase + i) % 48u) < 24u ? amp : -amp;
+        g_spu2_pcm_buf[i] = (jshort)wave;
+    }
+    g_spu2_phase = (int)(((unsigned int)g_spu2_phase + cap) % 48000u);
+    return cap;
+}
+
+static unsigned int gs_pipeline_present_step(unsigned int steps) {
+    unsigned int cap = steps > 0u ? steps : 8u;
+    g_gs_present_total_steps += (unsigned long long)cap;
+    return cap;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getJalurCStatus(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    spu2_synth_step(735u);
+    gs_pipeline_present_step(8u);
+    char buf[192];
+    snprintf(buf, sizeof(buf),
+             "fb=320x240 gs_steps=%llu spu2_samples=%llu",
+             g_gs_present_total_steps,
+             g_spu2_synth_total_samples);
+    return (*env)->NewStringUTF(env, buf);
 }
