@@ -481,7 +481,10 @@ public class MainActivity extends Activity {
 
     private String buildJalurBTelemetryLine() {
         syncLiveTelemetryCounters();
-        return padTelemetryBridge.formatTelemetryPrefix();
+        return "uir=" + uiRefreshCount
+            + " padp=" + padPollCount
+            + " tick=" + liveTickCount
+            + " snd=" + liveAudioSamples;
     }
 
     private void syncLiveTelemetryCounters() {
