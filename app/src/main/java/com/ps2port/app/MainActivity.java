@@ -48,6 +48,11 @@ public class MainActivity extends Activity {
     private long bombExplodeAt = 0L;
 
     private final PadTelemetryBridge padTelemetryBridge = new PadTelemetryBridge();
+    private int uiRefreshCount = 0;
+    private int padPollCount = 0;
+    private int liveTickCount = 0;
+    private int liveAudioSamples = 0;
+    private final java.util.List<String> apkLogBuffer = new java.util.ArrayList<>();
     private volatile String lastPadTelemetryPrefix = "uir=0 padp=0 tick=0 snd=0";
     private final Handler loopHandler = new Handler(Looper.getMainLooper());
     private long lastTickNs = 0L;
@@ -84,6 +89,7 @@ public class MainActivity extends Activity {
             stepSimulation(dt, nowNs);
             int audioFrames = activeFrameSkip ? 0 : Math.max(1, Math.round(dt * 48000f));
             padTelemetryBridge.onFrameTick(audioFrames);
+            syncLiveTelemetryCounters();
             lastPadTelemetryPrefix = padTelemetryBridge.formatTelemetryPrefix();
 
             fpsFrames++;
@@ -190,7 +196,8 @@ public class MainActivity extends Activity {
             boolean up = (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_CANCEL);
             if (down || up) {
                 boolean pressed = down;
-                padTelemetryBridge.onPadPoll();
+                pollPadRealtimeIfPossible();
+                syncLiveTelemetryCounters();
                 lastPadTelemetryPrefix = padTelemetryBridge.formatTelemetryPrefix();
                 if (actionId == 1) steerLeft = pressed;
                 else if (actionId == 2) steerRight = pressed;
@@ -468,6 +475,53 @@ public class MainActivity extends Activity {
                 subHud.setColor(Color.parseColor("#80DEEA"));
                 canvas.drawText(gfxInfo, 24f, 88f, subHud);
             }
+        }
+    }
+
+    private void syncLiveTelemetryCounters() {
+        uiRefreshCount = padTelemetryBridge.getUiRefreshCount();
+        padPollCount = padTelemetryBridge.getPadPollCount();
+        liveTickCount = padTelemetryBridge.getLiveTickCount();
+        liveAudioSamples = padTelemetryBridge.getLiveAudioSamples();
+    }
+
+    private void pollPadRealtimeIfPossible() {
+        padTelemetryBridge.onPadPoll();
+        syncLiveTelemetryCounters();
+    }
+
+    private void refreshFramebufferNow() {
+        if (playView != null) {
+            playView.invalidate();
+        }
+        syncLiveTelemetryCounters();
+    }
+
+    private synchronized void trimApkLogBufferIfNeeded(int maxLines) {
+        int cap = Math.max(50, maxLines);
+        while (apkLogBuffer.size() > cap) {
+            apkLogBuffer.remove(0);
+        }
+    }
+
+    private synchronized String saveApkLogToFile() {
+        trimApkLogBufferIfNeeded(500);
+        if (apkLogBuffer.isEmpty()) {
+            apkLogBuffer.add(lastPadTelemetryPrefix);
+        }
+        java.io.File outDir = new java.io.File("/sdcard/ps2port");
+        if (!outDir.exists() && !outDir.mkdirs()) {
+            outDir = getFilesDir();
+        }
+        java.io.File outFile = new java.io.File(outDir, "bkart_apk_log.txt");
+        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile, false)) {
+            for (String line : apkLogBuffer) {
+                fos.write((line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            fos.flush();
+            return outFile.getAbsolutePath();
+        } catch (java.io.IOException ignored) {
+            return "";
         }
     }
 }
