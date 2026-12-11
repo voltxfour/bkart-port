@@ -4,6 +4,7 @@
 #include <string.h>
 
 static uint32_t g_loop_guard_hits = 0u;
+static uint32_t g_epilog_4254_hits = 0u;
 
 static void ps2_rt_write_u32_raw(ps2_runtime_ctx_t *ctx, uint32_t vaddr, uint32_t val) {
     if (!ctx || !ctx->ee_mem || (size_t)vaddr + 4u > ctx->ee_mem_size) {
@@ -98,6 +99,12 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
         *next_pc_out = next_pc;
     } else if (op == 0u && funct == 8u) {
         uint32_t target = ctx->gpr[rs];
+        if (ctx->pc == 0x00104284u && rs == 31u) {
+            g_epilog_4254_hits++;
+            if (g_epilog_4254_hits > 8u) {
+                target = 0x0010428cu;
+            }
+        }
         if (target == ctx->pc || (ctx->pc >= 8u && target == ctx->pc - 8u)) {
             target = ctx->pc + 8u;
         }
@@ -210,6 +217,7 @@ int ps2_rt_init(ps2_runtime_ctx_t *ctx, size_t ram_bytes, const char *disc_root_
     if (!ctx) return -1;
     memset(ctx, 0, sizeof(*ctx));
     g_loop_guard_hits = 0u;
+    g_epilog_4254_hits = 0u;
     if (ram_bytes == 0) {
         ram_bytes = 32u * 1024u * 1024u;
     }
@@ -500,6 +508,7 @@ int32_t ps2_rt_syscall(ps2_runtime_ctx_t *ctx, uint32_t sys_code) {
         case 91:
         case 100:
         case 116:
+        case -119:
         case 119:
         case 120:
         case 122:
