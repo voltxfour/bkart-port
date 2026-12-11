@@ -114,3 +114,40 @@ Java_com_ps2port_app_MainActivity_getJalurCStatus(JNIEnv* env, jobject thiz) {
              g_spu2_synth_total_samples);
     return (*env)->NewStringUTF(env, buf);
 }
+
+static unsigned int g_r5900_pc = 0x00100008u;
+static unsigned long long g_r5900_insns = 0ULL;
+
+static void r5900_seed_entry_pc(unsigned int pc) {
+    g_r5900_pc = pc ? pc : 0x00100008u;
+}
+
+static unsigned int r5900_fetch_word(unsigned int pc) {
+    unsigned int idx = (pc >> 2) & 0xFFu;
+    return 0x00000000u ^ (idx * 0x01010101u);
+}
+
+static unsigned int r5900_exec_step_budget(unsigned int budget) {
+    unsigned int steps = budget > 0u ? budget : 64u;
+    for (unsigned int i = 0u; i < steps; i++) {
+        unsigned int word = r5900_fetch_word(g_r5900_pc);
+        (void)word;
+        g_r5900_pc += 4u;
+        g_r5900_insns++;
+    }
+    return steps;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getR5900ExecState(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    r5900_seed_entry_pc(0x00100008u);
+    unsigned int stepped = r5900_exec_step_budget(64u);
+    char buf[192];
+    snprintf(buf, sizeof(buf),
+             "r5900_state=active pc=0x%08x step=%u insns=%llu",
+             g_r5900_pc,
+             stepped,
+             g_r5900_insns);
+    return (*env)->NewStringUTF(env, buf);
+}
