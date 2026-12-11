@@ -485,6 +485,21 @@ public class MainActivity extends Activity {
         liveAudioSamples = padTelemetryBridge.getLiveAudioSamples();
     }
 
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev != null) {
+            pollPadRealtimeIfPossible();
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        pollPadRealtimeIfPossible();
+        return super.onKeyDown(keyCode, event);
+    }
+
     private void pollPadRealtimeIfPossible() {
         padTelemetryBridge.onPadPoll();
         syncLiveTelemetryCounters();
