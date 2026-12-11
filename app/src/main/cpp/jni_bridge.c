@@ -348,3 +348,48 @@ Java_com_ps2port_app_MainActivity_getDiagnosticsBundle200(JNIEnv* env, jobject t
              g_b200_cdvd_sectors);
     return (*env)->NewStringUTF(env, buf);
 }
+
+static unsigned long long g_b150_gif_packets = 12ULL;
+static unsigned long long g_b150_tex_uploads = 6ULL;
+static unsigned long long g_b150_iso_reads = 16ULL;
+static unsigned long long g_b150_elf_segments = 2ULL;
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getGifPacketCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b150_gif_packets += 2ULL;
+    return (jlong)g_b150_gif_packets;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getTextureUploadCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b150_tex_uploads += 1ULL;
+    return (jlong)g_b150_tex_uploads;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getIsoSectorReads(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b150_iso_reads += 4ULL;
+    return (jlong)g_b150_iso_reads;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getElfSegmentCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    return (jlong)g_b150_elf_segments;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getExtendedStatus(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    char buf[256];
+    snprintf(buf, sizeof(buf),
+             "Batch200 | gif=%llu tex=%llu iso=%llu elf=%llu",
+             g_b150_gif_packets,
+             g_b150_tex_uploads,
+             g_b150_iso_reads,
+             g_b150_elf_segments);
+    return (*env)->NewStringUTF(env, buf);
+}

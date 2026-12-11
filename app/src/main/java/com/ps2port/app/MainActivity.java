@@ -86,6 +86,8 @@ public class MainActivity extends Activity {
 
     public native String getDiagnosticsBundle200();
 
+    public native String getExtendedStatus();
+
     private final Runnable gameLoopRunnable = new Runnable() {
         @Override
         public void run() {
@@ -499,6 +501,15 @@ public class MainActivity extends Activity {
     }
 
 
+
+
+    private String getExtendedStatusSummary() {
+        try {
+            return getExtendedStatus();
+        } catch (UnsatisfiedLinkError ignored) {
+            return buildBatch200Summary();
+        }
+    }
 
     private String buildBatch200Summary() {
         String nativeBundle;
