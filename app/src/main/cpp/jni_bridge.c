@@ -303,3 +303,48 @@ Java_com_ps2port_app_MainActivity_getDiagnosticsBundle400(JNIEnv* env, jobject t
              g_b400_frame_ticks);
     return (*env)->NewStringUTF(env, buf);
 }
+
+static unsigned long long g_b200_dma_channels = 10ULL;
+static unsigned long long g_b200_vif_packets = 16ULL;
+static unsigned long long g_b200_vu_cycles = 128ULL;
+static unsigned long long g_b200_cdvd_sectors = 32ULL;
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getDmaChannelCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    return (jlong)g_b200_dma_channels;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getVifPacketCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b200_vif_packets += 4ULL;
+    return (jlong)g_b200_vif_packets;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getVuCycleCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b200_vu_cycles += 64ULL;
+    return (jlong)g_b200_vu_cycles;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getCdvdSectorCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b200_cdvd_sectors += 8ULL;
+    return (jlong)g_b200_cdvd_sectors;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getDiagnosticsBundle200(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    char buf[256];
+    snprintf(buf, sizeof(buf),
+             "Batch200 | dma=%llu vif=%llu vu=%llu cdvd=%llu",
+             g_b200_dma_channels,
+             g_b200_vif_packets,
+             g_b200_vu_cycles,
+             g_b200_cdvd_sectors);
+    return (*env)->NewStringUTF(env, buf);
+}
