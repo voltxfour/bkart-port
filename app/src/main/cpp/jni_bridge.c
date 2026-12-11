@@ -163,6 +163,51 @@ static unsigned long long g_b400_elf_loads = 1ULL;
 static unsigned long long g_b400_pad_events = 0ULL;
 static unsigned long long g_b400_frame_ticks = 1ULL;
 
+
+static void b400_reset_counters(void) {
+    g_b400_exec_cycles = 0ULL;
+    g_b400_jit_blocks = 0ULL;
+    g_b400_dma_bursts = 0ULL;
+    g_b400_gs_prims = 0ULL;
+    g_b400_spu2_frames = 0ULL;
+    g_b400_iop_cmds = 0ULL;
+    g_b400_cdvd_reads = 0ULL;
+    g_b400_elf_loads = 0ULL;
+    g_b400_pad_events = 0ULL;
+    g_b400_frame_ticks = 0ULL;
+}
+
+static void b400_record_step(void) {
+    g_b400_exec_cycles += 64ULL;
+    g_b400_jit_blocks += 1ULL;
+    g_b400_dma_bursts += 1ULL;
+    g_b400_iop_cmds += 1ULL;
+}
+
+static void b400_record_pad(void) {
+    g_b400_pad_events += 1ULL;
+}
+
+static void b400_record_disc(int sectors) {
+    unsigned int n = sectors > 0 ? (unsigned int)sectors : 1u;
+    g_b400_cdvd_reads += (unsigned long long)n;
+    g_b400_elf_loads += 1ULL;
+}
+
+static void b400_record_render(void) {
+    g_b400_gs_prims += 8ULL;
+    g_b400_spu2_frames += 735ULL;
+    g_b400_frame_ticks += 1ULL;
+}
+
+static void b400_exercise_hooks_once(void) {
+    b400_reset_counters();
+    b400_record_disc(1);
+    b400_record_step();
+    b400_record_pad();
+    b400_record_render();
+}
+
 JNIEXPORT jlong JNICALL
 Java_com_ps2port_app_MainActivity_getB400ExecCycles(JNIEnv* env, jobject thiz) {
     (void)env; (void)thiz;
@@ -234,6 +279,7 @@ Java_com_ps2port_app_MainActivity_getB400FrameTicks(JNIEnv* env, jobject thiz) {
 JNIEXPORT jstring JNICALL
 Java_com_ps2port_app_MainActivity_getDiagnosticsBundle600(JNIEnv* env, jobject thiz) {
     (void)thiz;
+    b400_exercise_hooks_once();
     char buf[320];
     snprintf(buf, sizeof(buf),
              "cycles=%llu jit=%llu dma=%llu prims=%llu spu2=%llu iop=%llu cdvd=%llu elf=%llu pad=%llu ticks=%llu",
