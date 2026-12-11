@@ -173,6 +173,9 @@ static void ps2_rt_exec_single_insn(ps2_runtime_ctx_t *ctx, uint32_t w, uint32_t
     } else if (op == 15u) {
         if (rt != 0u) ctx->gpr[rt] = uimm << 16;
         *next_pc_out = next_pc;
+    } else if (op == 16u && rs == 0u) {
+        if (rt != 0u) ctx->gpr[rt] = 0u;
+        *next_pc_out = next_pc;
     } else if (op == 35u) {
         uint32_t addr = (uint32_t)((int32_t)ctx->gpr[rs] + simm);
         if (rt != 0u) {
