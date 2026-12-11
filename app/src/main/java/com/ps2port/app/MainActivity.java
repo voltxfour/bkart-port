@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     private int liveTickCount = 0;
     private int liveAudioSamples = 0;
     private final java.util.List<String> apkLogBuffer = new java.util.ArrayList<>();
-    private volatile String lastPadTelemetryPrefix = "uir=0 padp=0 tick=0 snd=0";
+    private volatile String lastPadTelemetryPrefix = "";
     private final Handler loopHandler = new Handler(Looper.getMainLooper());
     private long lastTickNs = 0L;
     private long fpsWindowStartNs = 0L;
@@ -476,6 +476,12 @@ public class MainActivity extends Activity {
                 canvas.drawText(gfxInfo, 24f, 88f, subHud);
             }
         }
+    }
+
+
+    private String buildJalurBTelemetryLine() {
+        syncLiveTelemetryCounters();
+        return padTelemetryBridge.formatTelemetryPrefix();
     }
 
     private void syncLiveTelemetryCounters() {
