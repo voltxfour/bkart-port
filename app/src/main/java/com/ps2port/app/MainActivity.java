@@ -47,6 +47,8 @@ public class MainActivity extends Activity {
     private float activeBombY = 0f;
     private long bombExplodeAt = 0L;
 
+    private final PadTelemetryBridge padTelemetryBridge = new PadTelemetryBridge();
+    private volatile String lastPadTelemetryPrefix = "uir=0 padp=0 tick=0 snd=0";
     private final Handler loopHandler = new Handler(Looper.getMainLooper());
     private long lastTickNs = 0L;
     private long fpsWindowStartNs = 0L;
@@ -80,6 +82,9 @@ public class MainActivity extends Activity {
             lastTickNs = nowNs;
 
             stepSimulation(dt, nowNs);
+            int audioFrames = activeFrameSkip ? 0 : Math.max(1, Math.round(dt * 48000f));
+            padTelemetryBridge.onFrameTick(audioFrames);
+            lastPadTelemetryPrefix = padTelemetryBridge.formatTelemetryPrefix();
 
             fpsFrames++;
             long elapsedNs = nowNs - fpsWindowStartNs;
@@ -185,6 +190,8 @@ public class MainActivity extends Activity {
             boolean up = (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_CANCEL);
             if (down || up) {
                 boolean pressed = down;
+                padTelemetryBridge.onPadPoll();
+                lastPadTelemetryPrefix = padTelemetryBridge.formatTelemetryPrefix();
                 if (actionId == 1) steerLeft = pressed;
                 else if (actionId == 2) steerRight = pressed;
                 else if (actionId == 3) accelPressed = pressed;
