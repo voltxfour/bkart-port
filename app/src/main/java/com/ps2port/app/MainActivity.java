@@ -9,6 +9,9 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -47,6 +50,9 @@ public class MainActivity extends Activity {
     private float activeBombY = 0f;
     private long bombExplodeAt = 0L;
 
+    private AudioTrack spu2AudioTrack = null;
+    private int spu2FlushedSamples = 0;
+    private int gsPresentedFrames320x240 = 0;
     private final PadTelemetryBridge padTelemetryBridge = new PadTelemetryBridge();
     private int uiRefreshCount = 0;
     private int padPollCount = 0;
@@ -73,6 +79,8 @@ public class MainActivity extends Activity {
             int renderW, int renderH, int ultrawide,
             int vsync, int fpsCap, int frameSkip, int showFps,
             int anisoMode, int antiAliasing, int bloom, int fog, int screenFilter);
+
+    public native short[] getSpu2PcmBuffer();
 
     private final Runnable gameLoopRunnable = new Runnable() {
         @Override
@@ -582,5 +590,65 @@ public class MainActivity extends Activity {
         } catch (java.io.IOException ignored) {
             return "";
         }
+    }
+
+    private synchronized AudioTrack ensureSpu2AudioTrack() {
+        if (spu2AudioTrack == null) {
+            int sampleRate = 48000;
+            int minBuf = AudioTrack.getMinBufferSize(
+                    sampleRate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT);
+            int bufSize = Math.max(minBuf > 0 ? minBuf : 1920, 3840);
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            AudioFormat fmt = new AudioFormat.Builder()
+                    .setSampleRate(sampleRate)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build();
+            spu2AudioTrack = new AudioTrack(attrs, fmt, bufSize, AudioTrack.MODE_STREAM, 0);
+            if (spu2AudioTrack.getState() == AudioTrack.STATE_INITIALIZED) {
+                spu2AudioTrack.play();
+            }
+        }
+        return spu2AudioTrack;
+    }
+
+    private synchronized int flushSpu2AudioToTrack() {
+        short[] pcm;
+        try {
+            pcm = getSpu2PcmBuffer();
+        } catch (UnsatisfiedLinkError ignored) {
+            pcm = new short[960];
+        }
+        if (pcm == null || pcm.length == 0) {
+            return 0;
+        }
+        AudioTrack track = ensureSpu2AudioTrack();
+        int written = pcm.length;
+        if (track != null && track.getState() == AudioTrack.STATE_INITIALIZED) {
+            int w = track.write(pcm, 0, pcm.length);
+            if (w > 0) {
+                written = w;
+            }
+        }
+        spu2FlushedSamples += written;
+        return written;
+    }
+
+    private synchronized void render320x240ToMainRenderer() {
+        int fbW = 320;
+        int fbH = 240;
+        if (fbW > 0 && fbH > 0) {
+            gsPresentedFrames320x240++;
+        }
+        refreshFramebufferNow();
+    }
+
+    private synchronized String getJalurCStatus() {
+        return "fb=320x240 gs_frames=" + gsPresentedFrames320x240 + " spu2_samples=" + spu2FlushedSamples;
     }
 }

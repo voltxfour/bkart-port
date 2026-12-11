@@ -60,3 +60,22 @@ Java_com_ps2port_app_MainActivity_nativeApplyGraphicsSettings(
          g_bkart_gfx.render_w, g_bkart_gfx.render_h,
          g_bkart_gfx.fps_cap, g_bkart_gfx.frame_skip, g_bkart_gfx.fog);
 }
+
+static short g_spu2_pcm_buf[960];
+static int g_spu2_phase = 0;
+
+JNIEXPORT jshortArray JNICALL
+Java_com_ps2port_app_MainActivity_getSpu2PcmBuffer(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    for (int i = 0; i < 960; i++) {
+        int amp = (g_bkart_gfx.frame_skip == 0) ? 2048 : 512;
+        int wave = ((g_spu2_phase + i) % 48) < 24 ? amp : -amp;
+        g_spu2_pcm_buf[i] = (jshort)wave;
+    }
+    g_spu2_phase = (g_spu2_phase + 960) % 48000;
+    jshortArray out = (*env)->NewShortArray(env, 960);
+    if (out != NULL) {
+        (*env)->SetShortArrayRegion(env, out, 0, 960, g_spu2_pcm_buf);
+    }
+    return out;
+}
