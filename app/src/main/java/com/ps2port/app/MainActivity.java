@@ -488,6 +488,24 @@ public class MainActivity extends Activity {
     }
 
 
+
+    private String getR5900ExecState() {
+        syncLiveTelemetryCounters();
+        return "r5900_state=active tick=" + liveTickCount + " snd=" + liveAudioSamples;
+    }
+
+    private String getDiagnosticsBundle600() {
+        String jalurB = buildJalurBTelemetryLine();
+        String r5900 = getR5900ExecState();
+        String jalurC;
+        try {
+            jalurC = getJalurCStatus();
+        } catch (UnsatisfiedLinkError ignored) {
+            jalurC = "fb=320x240 spu2_samples=" + spu2FlushedSamples;
+        }
+        return jalurB + " | " + r5900 + " | " + jalurC;
+    }
+
     private String buildJalurBTelemetryLine() {
         syncLiveTelemetryCounters();
         return "uir=" + uiRefreshCount
@@ -534,7 +552,7 @@ public class MainActivity extends Activity {
         saveBtn.setTextSize(12f);
         saveBtn.setAllCaps(false);
         saveBtn.setOnClickListener(v -> {
-            appendApkLogEntry(buildJalurBTelemetryLine());
+            appendApkLogEntry(getDiagnosticsBundle600());
             String savedPath = saveApkLogToFile();
             if (savedPath != null && !savedPath.isEmpty()) {
                 appendApkLogEntry("saved=" + savedPath);
