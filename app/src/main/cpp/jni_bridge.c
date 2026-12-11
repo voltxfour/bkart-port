@@ -439,3 +439,23 @@ Java_com_ps2port_app_MainActivity_getFullDiagnostics(JNIEnv* env, jobject thiz) 
              g_b99_vblank_count);
     return (*env)->NewStringUTF(env, buf);
 }
+
+static int g_b58_health_score = 100;
+
+JNIEXPORT jint JNICALL
+Java_com_ps2port_app_MainActivity_getHealthScore(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    return (jint)g_b58_health_score;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getSessionSummary(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    char buf[256];
+    snprintf(buf, sizeof(buf),
+             "Batch200 | health=%d insn=%llu vb=%llu",
+             g_b58_health_score,
+             g_b99_insn_total,
+             g_b99_vblank_count);
+    return (*env)->NewStringUTF(env, buf);
+}

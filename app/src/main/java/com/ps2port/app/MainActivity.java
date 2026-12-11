@@ -90,6 +90,8 @@ public class MainActivity extends Activity {
 
     public native String getFullDiagnostics();
 
+    public native String getSessionSummary();
+
     private final Runnable gameLoopRunnable = new Runnable() {
         @Override
         public void run() {
@@ -505,6 +507,15 @@ public class MainActivity extends Activity {
 
 
 
+
+
+    private String getSessionSummaryText() {
+        try {
+            return getSessionSummary();
+        } catch (UnsatisfiedLinkError ignored) {
+            return getFullDiagnosticsSummary();
+        }
+    }
 
     private String getFullDiagnosticsSummary() {
         try {
