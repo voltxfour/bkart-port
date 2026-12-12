@@ -22,7 +22,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             pkg-config \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev \
-            libasound2-dev libpulse-dev libudev-dev
+            libasound2-dev libpulse-dev libudev-dev \
+            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libswscale-dev
 
       - name: Decode ELF from secret if provided
         shell: bash
