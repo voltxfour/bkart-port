@@ -683,9 +683,13 @@ public class MainActivity extends Activity {
         return "";
     }
 
+
+
+
+
+
     private void ensureBasePointCloudSnapshot() {
         if (pointCloud == null || pointCloud.xyz == null) return;
-        ensureBasePointCloudSnapshot();
         if (basePointCloudXyz == null || basePointCloudXyz.length != pointCloud.xyz.length) {
             basePointCloudXyz = java.util.Arrays.copyOf(pointCloud.xyz, pointCloud.xyz.length);
         }
@@ -714,6 +718,7 @@ public class MainActivity extends Activity {
 
     private void applyBombBlastToPointCloud(float blastX, float blastZ, float radius) {
         if (pointCloud == null || pointCloud.xyz == null) return;
+        ensureBasePointCloudSnapshot();
         int pts = pointCloud.getPointCount();
         float[] xyz = pointCloud.xyz;
         float r2 = radius * radius;
@@ -733,9 +738,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void relaxPointCloudPoints();
-            private void applyKartTrackProximity(float kx, float kz, float speed) {
+    private void applyKartTrackProximity(float kx, float kz, float speed) {
         if (pointCloud == null || pointCloud.xyz == null || Math.abs(speed) < 0.5f) return;
+        ensureBasePointCloudSnapshot();
         int pts = pointCloud.getPointCount();
         float[] xyz = pointCloud.xyz;
         float r2 = 28.0f * 28.0f;
