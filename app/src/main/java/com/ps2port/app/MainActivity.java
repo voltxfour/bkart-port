@@ -734,7 +734,7 @@ public class MainActivity extends Activity {
     }
 
     private void relaxPointCloudPoints();
-            applyKartTrackProximity(float kx, float kz, float speed) {
+            private void applyKartTrackProximity(float kx, float kz, float speed) {
         if (pointCloud == null || pointCloud.xyz == null || Math.abs(speed) < 0.5f) return;
         int pts = pointCloud.getPointCount();
         float[] xyz = pointCloud.xyz;
