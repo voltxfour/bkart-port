@@ -62,6 +62,8 @@ Java_com_ps2port_app_MainActivity_nativeApplyGraphicsSettings(
          g_bkart_gfx.fps_cap, g_bkart_gfx.frame_skip, g_bkart_gfx.fog);
 }
 
+static unsigned long long g_b400_spu2_frames = 0;
+static unsigned long long g_b400_frame_ticks = 0;
 static short g_spu2_pcm_buf[960];
 static int g_spu2_phase = 0;
 
@@ -158,12 +160,10 @@ static unsigned long long g_b400_exec_cycles = 64ULL;
 static unsigned long long g_b400_jit_blocks = 1ULL;
 static unsigned long long g_b400_dma_bursts = 2ULL;
 static unsigned long long g_b400_gs_prims = 8ULL;
-static unsigned long long g_b400_spu2_frames = 735ULL;
 static unsigned long long g_b400_iop_cmds = 4ULL;
 static unsigned long long g_b400_cdvd_reads = 1ULL;
 static unsigned long long g_b400_elf_loads = 1ULL;
 static unsigned long long g_b400_pad_events = 0ULL;
-static unsigned long long g_b400_frame_ticks = 1ULL;
 
 
 static void b400_reset_counters(void) {
