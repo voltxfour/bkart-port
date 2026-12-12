@@ -613,9 +613,11 @@ public class MainActivity extends Activity {
     }
 
     private void pollPadRealtimeIfPossible() {
-        padTelemetryBridge.onPadPoll();
-        syncLiveTelemetryCounters();
-    }
+    padTelemetryBridge.onPadPoll();
+    render320x240ToMainRenderer();
+    flushSpu2AudioToTrack();
+    syncLiveTelemetryCounters();
+}
 
 
     private void attachSaveLogButtonIfPossible(ViewGroup root) {
