@@ -92,6 +92,14 @@ public class MainActivity extends Activity {
 
     public native String getSessionSummary();
 
+    public native int[] getSpriteBoundsPack();
+    public native long getUiRefreshCount();
+    public native long getRenderCount();
+    public native long getAudioQueueCalls();
+    public native String getSyncProfile();
+    public native String getLastUiEvent();
+    public native String getTelemetrySnapshot();
+
     private final Runnable gameLoopRunnable = new Runnable() {
         @Override
         public void run() {
@@ -508,6 +516,15 @@ public class MainActivity extends Activity {
 
 
 
+
+
+    private String buildBatch36TelemetrySnapshot() {
+        try {
+            return "Batch200 | " + getTelemetrySnapshot() + " | " + getSyncProfile() + " | " + getLastUiEvent();
+        } catch (UnsatisfiedLinkError ignored) {
+            return getSessionSummaryText();
+        }
+    }
 
     private String getSessionSummaryText() {
         try {

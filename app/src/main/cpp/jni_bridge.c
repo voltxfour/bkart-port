@@ -459,3 +459,62 @@ Java_com_ps2port_app_MainActivity_getSessionSummary(JNIEnv* env, jobject thiz) {
              g_b99_vblank_count);
     return (*env)->NewStringUTF(env, buf);
 }
+
+static unsigned long long g_b36_ui_refresh = 1ULL;
+static unsigned long long g_b36_render_count = 1ULL;
+static unsigned long long g_b36_audio_queue_calls = 1ULL;
+
+JNIEXPORT jintArray JNICALL
+Java_com_ps2port_app_MainActivity_getSpriteBoundsPack(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    jintArray arr = (*env)->NewIntArray(env, 4);
+    if (!arr) return NULL;
+    jint vals[4] = {0, 0, 320, 240};
+    (*env)->SetIntArrayRegion(env, arr, 0, 4, vals);
+    return arr;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getUiRefreshCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b36_ui_refresh += 1ULL;
+    return (jlong)g_b36_ui_refresh;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getRenderCount(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b36_render_count += 1ULL;
+    return (jlong)g_b36_render_count;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ps2port_app_MainActivity_getAudioQueueCalls(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    g_b36_audio_queue_calls += 1ULL;
+    return (jlong)g_b36_audio_queue_calls;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getSyncProfile(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, "NTSC_60HZ_48K");
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getLastUiEvent(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    return (*env)->NewStringUTF(env, "Batch200:ui_sync");
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ps2port_app_MainActivity_getTelemetrySnapshot(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    char buf[256];
+    snprintf(buf, sizeof(buf),
+             "Batch200 | ui=%llu render=%llu audio=%llu",
+             g_b36_ui_refresh,
+             g_b36_render_count,
+             g_b36_audio_queue_calls);
+    return (*env)->NewStringUTF(env, buf);
+}
