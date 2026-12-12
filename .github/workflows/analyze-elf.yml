@@ -16,12 +16,18 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Decode ELF from secret if provided
-        if: ${{ secrets.GAME_ELF_B64 != '' }}
         shell: bash
+        env:
+          GAME_ELF_B64: ${{ secrets.GAME_ELF_B64 }}
+          ELF_PATH: ${{ inputs.elf_path }}
         run: |
-          mkdir -p "$(dirname "${{ inputs.elf_path }}")"
-          echo "${{ secrets.GAME_ELF_B64 }}" | base64 -d > "${{ inputs.elf_path }}"
-          ls -lh "${{ inputs.elf_path }}"
+          if [ -n "$GAME_ELF_B64" ]; then
+            mkdir -p "$(dirname "$ELF_PATH")"
+            printf '%s' "$GAME_ELF_B64" | base64 -d > "$ELF_PATH"
+            ls -lh "$ELF_PATH"
+          else
+            echo "GAME_ELF_B64 kosong; memeriksa $ELF_PATH"
+          fi
 
       - name: Clone and build PS2Recomp
         shell: bash
@@ -32,12 +38,13 @@ jobs:
 
       - name: Run ps2_analyzer on ELF
         shell: bash
+        env:
+          ELF_PATH: ${{ inputs.elf_path }}
         run: |
-          ELF_FILE="${{ inputs.elf_path }}"
-          test -f "$ELF_FILE" || { echo "ELF tidak ditemukan: $ELF_FILE"; exit 1; }
+          test -f "$ELF_PATH" || { echo "ELF tidak ditemukan: $ELF_PATH"; exit 1; }
           mkdir -p /tmp/analyze_out
           ANALYZER_BIN=$(find /tmp/PS2Recomp/build -name "ps2_analyzer" -type f -executable | head -n 1)
           test -n "$ANALYZER_BIN" || { echo "Binary ps2_analyzer tidak ditemukan"; exit 1; }
-          "$ANALYZER_BIN" "$ELF_FILE" /tmp/analyze_out/game.toml
+          "$ANALYZER_BIN" "$ELF_PATH" /tmp/analyze_out/game.toml
           ls -lh /tmp/analyze_out/game.toml
           head -n 60 /tmp/analyze_out/game.toml
