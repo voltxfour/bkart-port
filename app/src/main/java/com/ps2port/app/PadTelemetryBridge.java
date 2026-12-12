@@ -34,6 +34,12 @@ public final class PadTelemetryBridge {
         return liveAudioSamples;
     }
 
+    public synchronized void syncExternalAudioSamples(int flushedSamples) {
+        if (flushedSamples > liveAudioSamples) {
+            liveAudioSamples = flushedSamples;
+        }
+    }
+
     public synchronized String formatTelemetryPrefix() {
         return "uir=" + uiRefreshCount
             + " padp=" + padPollCount

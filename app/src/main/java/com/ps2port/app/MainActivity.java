@@ -591,10 +591,11 @@ public class MainActivity extends Activity {
     }
 
     private void syncLiveTelemetryCounters() {
+        padTelemetryBridge.syncExternalAudioSamples(spu2FlushedSamples);
         uiRefreshCount = padTelemetryBridge.getUiRefreshCount();
         padPollCount = padTelemetryBridge.getPadPollCount();
         liveTickCount = padTelemetryBridge.getLiveTickCount();
-        liveAudioSamples = padTelemetryBridge.getLiveAudioSamples();
+        liveAudioSamples = Math.max(padTelemetryBridge.getLiveAudioSamples(), spu2FlushedSamples);
     }
 
 
@@ -662,11 +663,29 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String buildActivePadSummary() {
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        if (steerLeft) keys.add("KIRI");
+        if (steerRight) keys.add("KANAN");
+        if (accelPressed) keys.add("GAS");
+        if (brakePressed) keys.add("REM");
+        if (keys.isEmpty()) {
+            return "NONE";
+        }
+        return android.text.TextUtils.join("+", keys);
+    }
+
+    private String currentLogTimestamp() {
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US);
+        return sdf.format(new java.util.Date());
+    }
+
     private synchronized void appendApkLogEntry(String line) {
         if (line == null || line.isEmpty()) {
             line = buildJalurBTelemetryLine();
         }
-        apkLogBuffer.add(line);
+        String stamped = "[" + currentLogTimestamp() + "] [pad=" + buildActivePadSummary() + "] " + line;
+        apkLogBuffer.add(stamped);
         trimApkLogBufferIfNeeded(500);
     }
 

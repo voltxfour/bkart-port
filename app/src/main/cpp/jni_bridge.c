@@ -74,6 +74,8 @@ Java_com_ps2port_app_MainActivity_getSpu2PcmBuffer(JNIEnv* env, jobject thiz) {
         g_spu2_pcm_buf[i] = (jshort)wave;
     }
     g_spu2_phase = (g_spu2_phase + 960) % 48000;
+    g_b400_spu2_frames += 960ULL;
+    g_b400_frame_ticks += 1ULL;
     jshortArray out = (*env)->NewShortArray(env, 960);
     if (out != NULL) {
         (*env)->SetShortArrayRegion(env, out, 0, 960, g_spu2_pcm_buf);
