@@ -445,7 +445,9 @@ public class MainActivity extends Activity {
             int h = getHeight();
             if (w <= 0 || h <= 0) return;
 
-            canvas.drawColor(Color.parseColor("#0D2B1D"));
+            java.io.File activeDiscFile = findDetectedDiscFile();
+            boolean hasDiscImage = activeDiscFile != null && activeDiscFile.exists() && activeDiscFile.isFile();
+            canvas.drawColor(Color.parseColor(hasDiscImage ? "#081826" : "#0D2B1D"));
 
             float cx = w * 0.5f;
             float cy = h * 0.5f;
@@ -456,9 +458,11 @@ public class MainActivity extends Activity {
             canvas.translate(cx, cy);
             canvas.scale(scale, scale);
 
-            RectF outerTrack = new RectF(-340f, -185f, 340f, 185f);
-            canvas.drawRoundRect(outerTrack, 140f, 140f, trackPaint);
-            canvas.drawRoundRect(outerTrack, 140f, 140f, linePaint);
+            if (!hasDiscImage) {
+                RectF outerTrack = new RectF(-340f, -185f, 340f, 185f);
+                canvas.drawRoundRect(outerTrack, 140f, 140f, trackPaint);
+                canvas.drawRoundRect(outerTrack, 140f, 140f, linePaint);
+            }
 
             // Garis start
             Paint startPaint = new Paint();
@@ -493,8 +497,8 @@ public class MainActivity extends Activity {
                         canvas.restore();
             canvas.restore();
 
-                        // Render point cloud (.obj) hasil ekstraksi Bomberman Kart
-            if (pointCloud != null && pointCloud.getPointCount() > 0) {
+                        // Render point cloud (.obj) hanya saat tidak ada disc image aktif
+            if (!hasDiscImage && pointCloud != null && pointCloud.getPointCount() > 0) {
                 float spanX = Math.max(1e-4f, pointCloud.maxX - pointCloud.minX);
                 float spanZ = Math.max(1e-4f, pointCloud.maxZ - pointCloud.minZ);
                 float midX = 0.5f * (pointCloud.minX + pointCloud.maxX);
@@ -525,6 +529,13 @@ public class MainActivity extends Activity {
                 subHud.setTextSize(26f);
                 subHud.setColor(Color.parseColor("#80DEEA"));
                 canvas.drawText(gfxInfo, 24f, 88f, subHud);
+                if (hasDiscImage) {
+                    Paint discBanner = new Paint(subHud);
+                    discBanner.setTextSize(28f);
+                    discBanner.setColor(Color.parseColor("#A5D6A7"));
+                    String discLine = "DISC READY: " + activeDiscFile.getName() + " (" + formatDiscSizeTag(activeDiscFile) + ") | PATH: " + activeDiscFile.getAbsolutePath();
+                    canvas.drawText(discLine, 24f, 124f, discBanner);
+                }
             }
         }
     }
@@ -780,9 +791,12 @@ public class MainActivity extends Activity {
             + "(B:" + objBlastInteractions + "/T:" + objTrackInteractions + "/R:" + objRelaxSteps + ")";
     }
 
-    private String detectDiscBootStatus() {
+    private java.io.File findDetectedDiscFile() {
         String[] searchDirs = {
+            "/sdcard/download/Bomberman",
+            "/sdcard/Download/Bomberman",
             "/sdcard/Download",
+            "/sdcard/download",
             "/sdcard/ps2port",
             "/sdcard/PS2",
             "/sdcard/Download/bomberman_preview"
@@ -790,21 +804,23 @@ public class MainActivity extends Activity {
         String[] knownTargets = {
             "SLUS_210.51",
             "SLES_513.02",
-            "SYSTEM.CNF"
+            "SYSTEM.CNF",
+            "Bomberman.bin",
+            "Bomberman Kart (Europe) (En,Fr,De).bin",
+            "Bomberman.cue"
         };
+        java.io.File bestFallback = null;
         for (String dirPath : searchDirs) {
             java.io.File dir = new java.io.File(dirPath);
             if (!dir.exists() || !dir.isDirectory()) continue;
             for (String target : knownTargets) {
                 java.io.File f = new java.io.File(dir, target);
                 if (f.exists() && f.isFile()) {
-                    if ("SYSTEM.CNF".equals(target)) {
-                        String parsedBoot = parseSystemCnfBoot(f);
-                        if (!parsedBoot.isEmpty()) {
-                            return "DISC:" + parsedBoot + "@" + dir.getName();
-                        }
+                    String lowTarget = target.toLowerCase(java.util.Locale.US);
+                    if (lowTarget.endsWith(".bin") || lowTarget.endsWith(".iso") || lowTarget.endsWith(".cso")) {
+                        return f;
                     }
-                    return "DISC:" + target + "[" + inspectDiscHeaderTag(f) + "]@" + dir.getName();
+                    if (bestFallback == null) bestFallback = f;
                 }
             }
             java.io.File[] children = dir.listFiles();
@@ -812,16 +828,35 @@ public class MainActivity extends Activity {
                 for (java.io.File c : children) {
                     if (!c.isFile()) continue;
                     String low = c.getName().toLowerCase(java.util.Locale.US);
-                    if (low.endsWith(".iso") || low.endsWith(".cso")
-                            || low.endsWith(".bin") || low.endsWith(".cue")
-                            || low.endsWith(".elf") || low.contains("210.51")
-                            || low.contains("513.02") || low.contains("bomberman")) {
-                        return "DISC:" + c.getName() + "[" + inspectDiscHeaderTag(c) + "]@" + dir.getName();
+                    if (low.endsWith(".iso") || low.endsWith(".cso") || low.endsWith(".bin")) {
+                        return c;
+                    }
+                    if (bestFallback == null && (low.endsWith(".cue") || low.endsWith(".elf")
+                            || low.contains("210.51") || low.contains("513.02") || low.contains("bomberman"))) {
+                        bestFallback = c;
                     }
                 }
             }
         }
-        return "DISC:NONE";
+        return bestFallback;
+    }
+
+    private String detectDiscBootStatus() {
+        java.io.File disc = findDetectedDiscFile();
+        if (disc == null || !disc.exists() || !disc.isFile()) {
+            return "DISC:NONE";
+        }
+        java.io.File parentDir = disc.getParentFile();
+        String dirTag = (parentDir != null && parentDir.getName() != null && !parentDir.getName().isEmpty())
+            ? parentDir.getName() : "sdcard";
+        String name = disc.getName();
+        if ("SYSTEM.CNF".equalsIgnoreCase(name)) {
+            String parsedBoot = parseSystemCnfBoot(disc);
+            if (!parsedBoot.isEmpty()) {
+                return "DISC:" + parsedBoot + "(" + formatDiscSizeTag(disc) + ")@" + dirTag;
+            }
+        }
+        return "DISC:" + name + "[" + inspectDiscHeaderTag(disc) + "," + formatDiscSizeTag(disc) + "]@" + dirTag;
     }
 
     private void syncLiveTelemetryCounters() {
