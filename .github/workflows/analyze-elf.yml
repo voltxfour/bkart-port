@@ -15,6 +15,13 @@ jobs:
       - name: Checkout bkart-port
         uses: actions/checkout@v4
 
+      - name: Install X11 and build dependencies
+        shell: bash
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev
+
       - name: Decode ELF from secret if provided
         shell: bash
         env:
