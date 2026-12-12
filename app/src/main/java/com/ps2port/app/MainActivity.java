@@ -43,6 +43,9 @@ public class MainActivity extends Activity {
     private float kartY = 0f;
     private float kartAngle = 0f; // radians
     private float kartSpeed = 0f;
+    private ObjPointCloudLoader.PointCloud activePointCloud = null;
+    private float arenaHalfW = 360f;
+    private float arenaHalfH = 210f;
     private int lapCount = 1;
     private int bombAmmo = 3;
     private long bombCooldownUntil = 0L;
@@ -190,9 +193,9 @@ public class MainActivity extends Activity {
         kartX += (float) Math.cos(kartAngle) * kartSpeed * dt;
         kartY += (float) Math.sin(kartAngle) * kartSpeed * dt;
 
-        // Batas arena / lintasan oval sederhana
-        float halfW = 360f;
-        float halfH = 210f;
+        // Batas arena terikat aset point cloud bila tersedia
+        float halfW = arenaHalfW;
+        float halfH = arenaHalfH;
         if (kartX < -halfW) { kartX = -halfW; kartSpeed *= 0.6f; }
         if (kartX > halfW) { kartX = halfW; kartSpeed *= 0.6f; }
         if (kartY < -halfH) { kartY = -halfH; kartSpeed *= 0.6f; }
@@ -399,6 +402,22 @@ public class MainActivity extends Activity {
             pointPaint.setStyle(Paint.Style.FILL);
             pointPaint.setColor(Color.parseColor("#FF4081"));
             pointCloud = ObjPointCloudLoader.load(ctx, "bomberman/rec14_sub07_t0.obj", 1500);
+            activePointCloud = pointCloud;
+            if (pointCloud != null && pointCloud.getPointCount() > 0) {
+                float sx = Math.max(1e-4f, pointCloud.maxX - pointCloud.minX);
+                float sz = Math.max(1e-4f, pointCloud.maxZ - pointCloud.minZ);
+                float ratio = sx / sz;
+                if (ratio >= 1f) {
+                    arenaHalfW = 340f;
+                    arenaHalfH = Math.max(140f, Math.min(240f, 340f / ratio));
+                } else {
+                    arenaHalfH = 210f;
+                    arenaHalfW = Math.max(180f, Math.min(360f, 210f * ratio));
+                }
+            } else {
+                arenaHalfW = 360f;
+                arenaHalfH = 210f;
+            }
             trackPaint.setStyle(Paint.Style.STROKE);
             trackPaint.setStrokeWidth(72f);
             trackPaint.setColor(Color.parseColor("#263238"));
