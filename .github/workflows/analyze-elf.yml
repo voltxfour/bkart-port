@@ -1,64 +1,39 @@
-name: Analyze ELF with PS2Recomp
+name: Build PS2Analyzer Artifact
 
 on:
   workflow_dispatch:
-    inputs:
-      elf_path:
-        description: "Path ke file ELF di runner atau hasil decode secret (default: work/game.elf)"
-        required: false
-        default: "work/game.elf"
 
 jobs:
-  analyze:
+  build-analyzer:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout bkart-port
         uses: actions/checkout@v4
 
-      - name: Install build and dev dependencies
-        shell: bash
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y --no-install-recommends \
-            pkg-config \
-            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev \
-            libasound2-dev libpulse-dev libudev-dev \
-            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libswscale-dev
-
-      - name: Decode ELF from secret if provided
-        shell: bash
-        env:
-          GAME_ELF_B64: ${{ secrets.GAME_ELF_B64 }}
-          ELF_PATH: ${{ inputs.elf_path }}
-        run: |
-          if [ -n "$GAME_ELF_B64" ]; then
-            mkdir -p "$(dirname "$ELF_PATH")"
-            printf '%s' "$GAME_ELF_B64" | base64 -d > "$ELF_PATH"
-            ls -lh "$ELF_PATH"
-          else
-            echo "GAME_ELF_B64 kosong; memeriksa $ELF_PATH"
-          fi
-
-      - name: Clone and build PS2Recomp
+      - name: Clone and build ps2_analyzer only
         shell: bash
         run: |
           git clone --recurse-submodules https://github.com/ran-j/PS2Recomp.git /tmp/PS2Recomp
-          cmake -S /tmp/PS2Recomp -B /tmp/PS2Recomp/build -DPS2X_BUILD_TEST=OFF -DPS2X_BUILD_STUDIO=OFF || {
-            echo "=== 30 BARIS TERAKHIR LOG CMAKE ==="
-            tail -n 30 /tmp/PS2Recomp/build/CMakeFiles/CMakeConfigureLog.yaml 2>/dev/null || true
-            exit 1
-          }
+          cmake -S /tmp/PS2Recomp -B /tmp/PS2Recomp/build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPS2X_BUILD_RECOMP=ON \
+            -DPS2X_BUILD_ANALYZER=ON \
+            -DPS2X_BUILD_RUNTIME=OFF \
+            -DPS2X_BUILD_TEST=OFF \
+            -DPS2X_BUILD_STUDIO=OFF
           cmake --build /tmp/PS2Recomp/build --target ps2_analyzer -j
 
-      - name: Run ps2_analyzer on ELF
-        shell: bash
-        env:
-          ELF_PATH: ${{ inputs.elf_path }}
-        run: |
-          test -f "$ELF_PATH" || { echo "ELF tidak ditemukan: $ELF_PATH"; exit 1; }
-          mkdir -p /tmp/analyze_out
+          mkdir -p /tmp/artifact
           ANALYZER_BIN=$(find /tmp/PS2Recomp/build -name "ps2_analyzer" -type f -executable | head -n 1)
           test -n "$ANALYZER_BIN" || { echo "Binary ps2_analyzer tidak ditemukan"; exit 1; }
-          "$ANALYZER_BIN" "$ELF_PATH" /tmp/analyze_out/game.toml
-          ls -lh /tmp/analyze_out/game.toml
-          head -n 60 /tmp/analyze_out/game.toml
+          cp "$ANALYZER_BIN" /tmp/artifact/ps2_analyzer
+          chmod +x /tmp/artifact/ps2_analyzer
+          ls -lh /tmp/artifact/ps2_analyzer
+          file /tmp/artifact/ps2_analyzer
+
+      - name: Upload ps2_analyzer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps2_analyzer-linux-x64
+          path: /tmp/artifact/ps2_analyzer
+          if-no-files-found: error
