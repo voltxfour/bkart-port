@@ -601,7 +601,7 @@ public class MainActivity extends Activity {
         } catch (UnsatisfiedLinkError ignored) {
             jalurC = "fb=320x240 spu2_samples=" + spu2FlushedSamples;
         }
-        return jalurB + " | " + r5900 + " | " + jalurC + " | " + detectDiscBootStatus();
+        return jalurB + " | " + r5900 + " | " + jalurC + " | " + buildGameplayAssetStatusTag() + " | " + detectDiscBootStatus();
     }
 
     private String buildJalurBTelemetryLine() {
@@ -730,6 +730,15 @@ public class MainActivity extends Activity {
             pointCloud = ObjPointCloudLoader.loadDefault(this);
         } catch (Throwable ignored) {
         }
+    }
+
+    private String buildGameplayAssetStatusTag() {
+        int pts = (pointCloud != null) ? pointCloud.getPointCount() : 0;
+        return "LAP:" + lapCount
+            + " SPD:" + Math.round(kartSpeed * 10f) / 10f
+            + " OBJ_PTS:" + pts
+            + " OBJ_HIT:" + (objBlastInteractions + objTrackInteractions)
+            + "(B:" + objBlastInteractions + "/T:" + objTrackInteractions + ")";
     }
 
     private String detectDiscBootStatus() {
