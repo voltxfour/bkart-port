@@ -609,6 +609,33 @@ public class MainActivity extends Activity {
             + " snd=" + liveAudioSamples;
     }
 
+    private String inspectDiscHeaderTag(java.io.File f) {
+        if (f == null || !f.exists() || !f.isFile() || f.length() < 4) {
+            return "EMPTY";
+        }
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f, "r")) {
+            byte[] head = new byte[4];
+            int n = raf.read(head);
+            if (n >= 4 && head[0] == 0x7f && head[1] == 'E' && head[2] == 'L' && head[3] == 'F') {
+                return "ELF";
+            }
+            if (n >= 4 && head[0] == 'C' && head[1] == 'I' && head[2] == 'S' && head[3] == 'O') {
+                return "CSO";
+            }
+            long isoOff = 0x8001L;
+            if (raf.length() >= isoOff + 5) {
+                raf.seek(isoOff);
+                byte[] cd = new byte[5];
+                if (raf.read(cd) == 5 && cd[0] == 'C' && cd[1] == 'D' && cd[2] == '0' && cd[3] == '0' && cd[4] == '1') {
+                    return "ISO";
+                }
+            }
+            return "RAW";
+        } catch (java.io.IOException ignored) {
+            return "ERR";
+        }
+    }
+
     private String parseSystemCnfBoot(java.io.File cnfFile) {
         String bootElf = "";
         String vmode = "";
@@ -663,7 +690,7 @@ public class MainActivity extends Activity {
                             return "DISC:" + parsedBoot + "@" + dir.getName();
                         }
                     }
-                    return "DISC:" + target + "@" + dir.getName();
+                    return "DISC:" + target + "[" + inspectDiscHeaderTag(f) + "]@" + dir.getName();
                 }
             }
             java.io.File[] children = dir.listFiles();
@@ -675,7 +702,7 @@ public class MainActivity extends Activity {
                             || low.endsWith(".bin") || low.endsWith(".cue")
                             || low.endsWith(".elf") || low.contains("210.51")
                             || low.contains("513.02") || low.contains("bomberman")) {
-                        return "DISC:" + c.getName() + "@" + dir.getName();
+                        return "DISC:" + c.getName() + "[" + inspectDiscHeaderTag(c) + "]@" + dir.getName();
                     }
                 }
             }
