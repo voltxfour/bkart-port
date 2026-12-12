@@ -689,17 +689,17 @@ public class MainActivity extends Activity {
 
 
     private void ensureBasePointCloudSnapshot() {
-        if (pointCloud == null || pointCloud.xyz == null) return;
-        if (basePointCloudXyz == null || basePointCloudXyz.length != pointCloud.xyz.length) {
-            basePointCloudXyz = java.util.Arrays.copyOf(pointCloud.xyz, pointCloud.xyz.length);
+        if (activePointCloud == null || activePointCloud.xyz == null) return;
+        if (basePointCloudXyz == null || basePointCloudXyz.length != activePointCloud.xyz.length) {
+            basePointCloudXyz = java.util.Arrays.copyOf(activePointCloud.xyz, activePointCloud.xyz.length);
         }
     }
 
     private void relaxPointCloudPoints() {
-        if (pointCloud == null || pointCloud.xyz == null) return;
+        if (activePointCloud == null || activePointCloud.xyz == null) return;
         ensureBasePointCloudSnapshot();
         if (basePointCloudXyz == null) return;
-        float[] cur = pointCloud.xyz;
+        float[] cur = activePointCloud.xyz;
         int len = Math.min(cur.length, basePointCloudXyz.length);
         boolean moved = false;
         for (int i = 0; i < len; i++) {
@@ -717,10 +717,10 @@ public class MainActivity extends Activity {
     }
 
     private void applyBombBlastToPointCloud(float blastX, float blastZ, float radius) {
-        if (pointCloud == null || pointCloud.xyz == null) return;
+        if (activePointCloud == null || activePointCloud.xyz == null) return;
         ensureBasePointCloudSnapshot();
-        int pts = pointCloud.getPointCount();
-        float[] xyz = pointCloud.xyz;
+        int pts = activePointCloud.getPointCount();
+        float[] xyz = activePointCloud.xyz;
         float r2 = radius * radius;
         for (int i = 0; i < pts; i++) {
             float px = xyz[i * 3];
@@ -739,10 +739,10 @@ public class MainActivity extends Activity {
     }
 
     private void applyKartTrackProximity(float kx, float kz, float speed) {
-        if (pointCloud == null || pointCloud.xyz == null || Math.abs(speed) < 0.5f) return;
+        if (activePointCloud == null || activePointCloud.xyz == null || Math.abs(speed) < 0.5f) return;
         ensureBasePointCloudSnapshot();
-        int pts = pointCloud.getPointCount();
-        float[] xyz = pointCloud.xyz;
+        int pts = activePointCloud.getPointCount();
+        float[] xyz = activePointCloud.xyz;
         float r2 = 28.0f * 28.0f;
         for (int i = 0; i < pts; i++) {
             float px = xyz[i * 3];
@@ -766,13 +766,13 @@ public class MainActivity extends Activity {
         objRelaxSteps = 0;
         basePointCloudXyz = null;
         try {
-            pointCloud = ObjPointCloudLoader.loadDefault(this);
+            activePointCloud = ObjPointCloudLoader.load(this, "bomberman/rec14_sub07_t0.obj", 1500);
         } catch (Throwable ignored) {
         }
     }
 
     private String buildGameplayAssetStatusTag() {
-        int pts = (pointCloud != null) ? pointCloud.getPointCount() : 0;
+        int pts = (activePointCloud != null) ? activePointCloud.getPointCount() : 0;
         return "LAP:" + lapCount
             + " SPD:" + Math.round(kartSpeed * 10f) / 10f
             + " OBJ_PTS:" + pts
