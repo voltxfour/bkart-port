@@ -632,6 +632,9 @@ public class MainActivity extends Activity {
             String savedPath = saveApkLogToFile();
             if (savedPath != null && !savedPath.isEmpty()) {
                 appendApkLogEntry("saved=" + savedPath);
+                android.widget.Toast.makeText(MainActivity.this, "Log tersimpan: " + savedPath, android.widget.Toast.LENGTH_LONG).show();
+            } else {
+                android.widget.Toast.makeText(MainActivity.this, "Gagal menyimpan log APK", android.widget.Toast.LENGTH_SHORT).show();
             }
         });
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
@@ -665,25 +668,45 @@ public class MainActivity extends Activity {
         trimApkLogBufferIfNeeded(500);
     }
 
-    private synchronized String saveApkLogToFile() {
-        trimApkLogBufferIfNeeded(500);
-        if (apkLogBuffer.isEmpty()) {
-            appendApkLogEntry(buildJalurBTelemetryLine());
+    private boolean writeLogLinesToFile(java.io.File outFile) {
+        if (outFile == null) {
+            return false;
         }
-        java.io.File outDir = new java.io.File("/sdcard/ps2port");
-        if (!outDir.exists() && !outDir.mkdirs()) {
-            outDir = getFilesDir();
-        }
-        java.io.File outFile = new java.io.File(outDir, "ps2_port_log_latest.txt");
         try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile, false)) {
             for (String line : apkLogBuffer) {
                 fos.write((line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             fos.flush();
-            return outFile.getAbsolutePath();
-        } catch (java.io.IOException ignored) {
-            return "";
+            return outFile.exists() && outFile.length() > 0;
+        } catch (java.io.IOException | SecurityException ignored) {
+            return false;
         }
+    }
+
+    private synchronized String saveApkLogToFile() {
+        trimApkLogBufferIfNeeded(500);
+        if (apkLogBuffer.isEmpty()) {
+            appendApkLogEntry(buildJalurBTelemetryLine());
+        }
+        java.util.List<java.io.File> candidates = new java.util.ArrayList<>();
+        candidates.add(new java.io.File("/sdcard/ps2port", "ps2_port_log_latest.txt"));
+        candidates.add(new java.io.File("/sdcard/Download", "ps2_port_log_latest.txt"));
+        java.io.File extDir = getExternalFilesDir(null);
+        if (extDir != null) {
+            candidates.add(new java.io.File(extDir, "ps2_port_log_latest.txt"));
+        }
+        candidates.add(new java.io.File(getFilesDir(), "ps2_port_log_latest.txt"));
+
+        for (java.io.File outFile : candidates) {
+            java.io.File parent = outFile.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+            if (writeLogLinesToFile(outFile)) {
+                return outFile.getAbsolutePath();
+            }
+        }
+        return "";
     }
 
     private synchronized AudioTrack ensureSpu2AudioTrack() {
