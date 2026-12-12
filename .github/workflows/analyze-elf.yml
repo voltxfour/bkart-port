@@ -1,33 +1,19 @@
-name: Analyze ELF with PS2Analyzer
+name: Build PS2Analyzer Artifact
 
 on:
   workflow_dispatch:
     inputs:
       elf_path:
-        description: "Path ke file ELF di runner atau hasil decode secret (default: work/game.elf)"
+        description: "Opsional: path ELF di runner (tidak ada di repo publik / secret)"
         required: false
         default: "work/game.elf"
 
 jobs:
-  build-and-analyze:
+  build-analyzer:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout bkart-port
         uses: actions/checkout@v4
-
-      - name: Decode ELF from secret if provided
-        shell: bash
-        env:
-          GAME_ELF_B64: ${{ secrets.GAME_ELF_B64 }}
-          ELF_PATH: ${{ inputs.elf_path }}
-        run: |
-          if [ -n "$GAME_ELF_B64" ]; then
-            mkdir -p "$(dirname "$ELF_PATH")"
-            printf '%s' "$GAME_ELF_B64" | base64 -d > "$ELF_PATH"
-            ls -lh "$ELF_PATH"
-          else
-            echo "GAME_ELF_B64 kosong; memeriksa $ELF_PATH"
-          fi
 
       - name: Clone and build ps2_analyzer
         shell: bash
@@ -47,6 +33,7 @@ jobs:
           test -n "$ANALYZER_BIN" || { echo "Binary ps2_analyzer tidak ditemukan"; exit 1; }
           cp "$ANALYZER_BIN" /tmp/artifact/ps2_analyzer
           chmod +x /tmp/artifact/ps2_analyzer
+          ls -lh /tmp/artifact/ps2_analyzer
 
       - name: Upload ps2_analyzer artifact
         uses: actions/upload-artifact@v4
@@ -55,15 +42,18 @@ jobs:
           path: /tmp/artifact/ps2_analyzer
           if-no-files-found: error
 
-      - name: Run ps2_analyzer on ELF
+      - name: Run ps2_analyzer if ELF is present on runner
         shell: bash
         env:
           ELF_PATH: ${{ inputs.elf_path }}
         run: |
-          test -f "$ELF_PATH" || { echo "ELF tidak ditemukan: $ELF_PATH"; exit 1; }
-          mkdir -p /tmp/analyze_out
-          /tmp/artifact/ps2_analyzer "$ELF_PATH" /tmp/analyze_out/game.toml
-          ls -lh /tmp/analyze_out/game.toml
-          head -n 60 /tmp/analyze_out/game.toml
-          grep -E -c '^\[|^ *name *=|^ *address *=' /tmp/analyze_out/game.toml || true
-          grep -E -o 'sce[A-Za-z0-9_]+' /tmp/analyze_out/game.toml | sort -u | head -n 40 || true
+          if [ -f "$ELF_PATH" ]; then
+            mkdir -p /tmp/analyze_out
+            /tmp/artifact/ps2_analyzer "$ELF_PATH" /tmp/analyze_out/game.toml
+            ls -lh /tmp/analyze_out/game.toml
+            head -n 60 /tmp/analyze_out/game.toml
+            grep -E -c '^\[|^ *name *=|^ *address *=' /tmp/analyze_out/game.toml || true
+            grep -E -o 'sce[A-Za-z0-9_]+' /tmp/analyze_out/game.toml | sort -u | head -n 40 || true
+          else
+            echo "ELF tidak ada di runner ($ELF_PATH); melewati eksekusi analyzer di CI publik."
+          fi
