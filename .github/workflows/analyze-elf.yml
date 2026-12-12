@@ -1,0 +1,43 @@
+name: Analyze ELF with PS2Recomp
+
+on:
+  workflow_dispatch:
+    inputs:
+      elf_path:
+        description: "Path ke file ELF di runner atau hasil decode secret (default: work/game.elf)"
+        required: false
+        default: "work/game.elf"
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout bkart-port
+        uses: actions/checkout@v4
+
+      - name: Decode ELF from secret if provided
+        if: ${{ secrets.GAME_ELF_B64 != '' }}
+        shell: bash
+        run: |
+          mkdir -p "$(dirname "${{ inputs.elf_path }}")"
+          echo "${{ secrets.GAME_ELF_B64 }}" | base64 -d > "${{ inputs.elf_path }}"
+          ls -lh "${{ inputs.elf_path }}"
+
+      - name: Clone and build PS2Recomp
+        shell: bash
+        run: |
+          git clone --recurse-submodules https://github.com/ran-j/PS2Recomp.git /tmp/PS2Recomp
+          cmake -S /tmp/PS2Recomp -B /tmp/PS2Recomp/build -DPS2X_BUILD_TEST=OFF -DPS2X_BUILD_STUDIO=OFF
+          cmake --build /tmp/PS2Recomp/build --target ps2_analyzer -j
+
+      - name: Run ps2_analyzer on ELF
+        shell: bash
+        run: |
+          ELF_FILE="${{ inputs.elf_path }}"
+          test -f "$ELF_FILE" || { echo "ELF tidak ditemukan: $ELF_FILE"; exit 1; }
+          mkdir -p /tmp/analyze_out
+          ANALYZER_BIN=$(find /tmp/PS2Recomp/build -name "ps2_analyzer" -type f -executable | head -n 1)
+          test -n "$ANALYZER_BIN" || { echo "Binary ps2_analyzer tidak ditemukan"; exit 1; }
+          "$ANALYZER_BIN" "$ELF_FILE" /tmp/analyze_out/game.toml
+          ls -lh /tmp/analyze_out/game.toml
+          head -n 60 /tmp/analyze_out/game.toml
