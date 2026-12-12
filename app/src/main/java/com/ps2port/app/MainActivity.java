@@ -515,7 +515,7 @@ public class MainActivity extends Activity {
 
             if (activeShowFps) {
                 int pcCount = (pointCloud != null) ? pointCloud.getPointCount() : -1;
-                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount + (pcCount <= 0 ? " (" + ObjPointCloudLoader.lastStatus + ")" : "");
+                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount + (pcCount <= 0 ? " (" + ObjPointCloudLoader.lastStatus + ")" : "") + " | " + detectDiscBootStatus();
                 Paint subHud = new Paint(hudPaint);
                 subHud.setTextSize(26f);
                 subHud.setColor(Color.parseColor("#80DEEA"));
@@ -598,7 +598,7 @@ public class MainActivity extends Activity {
         } catch (UnsatisfiedLinkError ignored) {
             jalurC = "fb=320x240 spu2_samples=" + spu2FlushedSamples;
         }
-        return jalurB + " | " + r5900 + " | " + jalurC;
+        return jalurB + " | " + r5900 + " | " + jalurC + " | " + detectDiscBootStatus();
     }
 
     private String buildJalurBTelemetryLine() {
@@ -607,6 +607,44 @@ public class MainActivity extends Activity {
             + " padp=" + padPollCount
             + " tick=" + liveTickCount
             + " snd=" + liveAudioSamples;
+    }
+
+    private String detectDiscBootStatus() {
+        String[] searchDirs = {
+            "/sdcard/Download",
+            "/sdcard/ps2port",
+            "/sdcard/PS2",
+            "/sdcard/Download/bomberman_preview"
+        };
+        String[] knownTargets = {
+            "SLUS_210.51",
+            "SLES_513.02",
+            "SYSTEM.CNF"
+        };
+        for (String dirPath : searchDirs) {
+            java.io.File dir = new java.io.File(dirPath);
+            if (!dir.exists() || !dir.isDirectory()) continue;
+            for (String target : knownTargets) {
+                java.io.File f = new java.io.File(dir, target);
+                if (f.exists() && f.isFile()) {
+                    return "DISC:" + target + "@" + dir.getName();
+                }
+            }
+            java.io.File[] children = dir.listFiles();
+            if (children != null) {
+                for (java.io.File c : children) {
+                    if (!c.isFile()) continue;
+                    String low = c.getName().toLowerCase(java.util.Locale.US);
+                    if (low.endsWith(".iso") || low.endsWith(".cso")
+                            || low.endsWith(".bin") || low.endsWith(".cue")
+                            || low.endsWith(".elf") || low.contains("210.51")
+                            || low.contains("513.02") || low.contains("bomberman")) {
+                        return "DISC:" + c.getName() + "@" + dir.getName();
+                    }
+                }
+            }
+        }
+        return "DISC:NONE";
     }
 
     private void syncLiveTelemetryCounters() {
