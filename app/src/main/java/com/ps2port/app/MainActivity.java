@@ -464,37 +464,39 @@ public class MainActivity extends Activity {
                 canvas.drawRoundRect(outerTrack, 140f, 140f, linePaint);
             }
 
-            // Garis start
-            Paint startPaint = new Paint();
-            startPaint.setColor(Color.WHITE);
-            startPaint.setStrokeWidth(5f);
-            canvas.drawLine(0f, 145f, 0f, 225f, startPaint);
+            if (!hasDiscImage) {
+                // Garis start
+                Paint startPaint = new Paint();
+                startPaint.setColor(Color.WHITE);
+                startPaint.setStrokeWidth(5f);
+                canvas.drawLine(0f, 145f, 0f, 225f, startPaint);
 
-            // Bom aktif jika ada
-            if (bombExplodeAt > 0L) {
-                Paint bombPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                bombPaint.setColor(Color.parseColor("#FF5252"));
-                canvas.drawCircle(activeBombX, activeBombY, 12f, bombPaint);
+                // Bom aktif jika ada
+                if (bombExplodeAt > 0L) {
+                    Paint bombPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    bombPaint.setColor(Color.parseColor("#FF5252"));
+                    canvas.drawCircle(activeBombX, activeBombY, 12f, bombPaint);
+                }
+
+                // Kart pemain
+                canvas.save();
+                canvas.translate(kartX, kartY);
+                canvas.rotate((float) Math.toDegrees(kartAngle));
+
+                kartPaint.setColor(Color.parseColor("#FF7043"));
+                canvas.drawRoundRect(new RectF(-22f, -13f, 22f, 13f), 7f, 7f, kartPaint);
+
+                // Hidung / arah depan kart
+                Path nose = new Path();
+                nose.moveTo(24f, 0f);
+                nose.lineTo(12f, -9f);
+                nose.lineTo(12f, 9f);
+                nose.close();
+                kartPaint.setColor(Color.parseColor("#FFEE58"));
+                canvas.drawPath(nose, kartPaint);
+
+                canvas.restore();
             }
-
-            // Kart pemain
-            canvas.save();
-            canvas.translate(kartX, kartY);
-            canvas.rotate((float) Math.toDegrees(kartAngle));
-
-            kartPaint.setColor(Color.parseColor("#FF7043"));
-            canvas.drawRoundRect(new RectF(-22f, -13f, 22f, 13f), 7f, 7f, kartPaint);
-
-            // Hidung / arah depan kart
-            Path nose = new Path();
-            nose.moveTo(24f, 0f);
-            nose.lineTo(12f, -9f);
-            nose.lineTo(12f, 9f);
-            nose.close();
-            kartPaint.setColor(Color.parseColor("#FFEE58"));
-            canvas.drawPath(nose, kartPaint);
-
-                        canvas.restore();
             canvas.restore();
 
                         // Render point cloud (.obj) hanya saat tidak ada disc image aktif
@@ -524,17 +526,19 @@ public class MainActivity extends Activity {
 
             if (activeShowFps) {
                 int pcCount = (pointCloud != null) ? pointCloud.getPointCount() : -1;
-                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount + "[B:" + objBlastInteractions + "/T:" + objTrackInteractions + "]" + (pcCount <= 0 ? " (" + ObjPointCloudLoader.lastStatus + ")" : "") + " | " + detectDiscBootStatus();
+                String gfxInfo = hasDiscImage
+                    ? ("FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | " + detectDiscBootStatus())
+                    : ("FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount + "[B:" + objBlastInteractions + "/T:" + objTrackInteractions + "]" + (pcCount <= 0 ? " (" + ObjPointCloudLoader.lastStatus + ")" : "") + " | " + detectDiscBootStatus());
                 Paint subHud = new Paint(hudPaint);
-                subHud.setTextSize(26f);
+                subHud.setTextSize(24f);
                 subHud.setColor(Color.parseColor("#80DEEA"));
-                canvas.drawText(gfxInfo, 24f, 88f, subHud);
+                canvas.drawText(gfxInfo, 24f, 86f, subHud);
                 if (hasDiscImage) {
                     Paint discBanner = new Paint(subHud);
-                    discBanner.setTextSize(28f);
+                    discBanner.setTextSize(25f);
                     discBanner.setColor(Color.parseColor("#A5D6A7"));
-                    String discLine = "DISC READY: " + activeDiscFile.getName() + " (" + formatDiscSizeTag(activeDiscFile) + ") | PATH: " + activeDiscFile.getAbsolutePath();
-                    canvas.drawText(discLine, 24f, 124f, discBanner);
+                    String discLine = "DISC: " + activeDiscFile.getName() + " (" + formatDiscSizeTag(activeDiscFile) + ") -> " + activeDiscFile.getAbsolutePath();
+                    canvas.drawText(discLine, 24f, 118f, discBanner);
                 }
             }
         }
@@ -658,9 +662,17 @@ public class MainActivity extends Activity {
                     return "ISO:" + formatDiscSizeTag(f);
                 }
             }
+            long mode2Off = 16L * 2352L + 24L + 1L;
+            if (raf.length() >= mode2Off + 5) {
+                raf.seek(mode2Off);
+                byte[] cd2 = new byte[5];
+                if (raf.read(cd2) == 5 && cd2[0] == 'C' && cd2[1] == 'D' && cd2[2] == '0' && cd2[3] == '0' && cd2[4] == '1') {
+                    return "BIN2352:" + formatDiscSizeTag(f);
+                }
+            }
             return "RAW:" + formatDiscSizeTag(f);
-        } catch (java.io.IOException ignored) {
-            return "ERR";
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
         }
     }
 
