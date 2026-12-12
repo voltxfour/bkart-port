@@ -609,6 +609,36 @@ public class MainActivity extends Activity {
             + " snd=" + liveAudioSamples;
     }
 
+    private String parseSystemCnfBoot(java.io.File cnfFile) {
+        String bootElf = "";
+        String vmode = "";
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(cnfFile), 2048)) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String t = line.trim();
+                if (t.isEmpty() || t.startsWith("#") || t.startsWith(";")) continue;
+                int eq = t.indexOf('=');
+                if (eq < 0) continue;
+                String key = t.substring(0, eq).trim().toLowerCase(java.util.Locale.US);
+                String val = t.substring(eq + 1).trim();
+                if ("boot2".equals(key) || ("boot".equals(key) && bootElf.isEmpty())) {
+                    int cut = Math.max(val.lastIndexOf('\\'), Math.max(val.lastIndexOf('/'), val.lastIndexOf(':')));
+                    String name = (cut >= 0) ? val.substring(cut + 1) : val;
+                    int semi = name.indexOf(';');
+                    if (semi >= 0) name = name.substring(0, semi);
+                    bootElf = name.trim();
+                } else if ("vmode".equals(key)) {
+                    vmode = val;
+                }
+            }
+        } catch (java.io.IOException ignored) {
+        }
+        if (!bootElf.isEmpty()) {
+            return vmode.isEmpty() ? bootElf : (bootElf + "/" + vmode);
+        }
+        return "";
+    }
+
     private String detectDiscBootStatus() {
         String[] searchDirs = {
             "/sdcard/Download",
@@ -627,6 +657,12 @@ public class MainActivity extends Activity {
             for (String target : knownTargets) {
                 java.io.File f = new java.io.File(dir, target);
                 if (f.exists() && f.isFile()) {
+                    if ("SYSTEM.CNF".equals(target)) {
+                        String parsedBoot = parseSystemCnfBoot(f);
+                        if (!parsedBoot.isEmpty()) {
+                            return "DISC:" + parsedBoot + "@" + dir.getName();
+                        }
+                    }
                     return "DISC:" + target + "@" + dir.getName();
                 }
             }
