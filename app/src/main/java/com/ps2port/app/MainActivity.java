@@ -46,6 +46,8 @@ public class MainActivity extends Activity {
     private ObjPointCloudLoader.PointCloud activePointCloud = null;
     private float arenaHalfW = 360f;
     private float arenaHalfH = 210f;
+    private int objBlastInteractions = 0;
+    private int objTrackInteractions = 0;
     private int lapCount = 1;
     private int bombAmmo = 3;
     private long bombCooldownUntil = 0L;
@@ -145,6 +147,7 @@ public class MainActivity extends Activity {
         kartAngle = 0f;
         kartSpeed = 0f;
         lapCount = 1;
+            reloadPointCloudAsset();
         bombAmmo = 3;
         bombExplodeAt = 0L;
     }
@@ -515,7 +518,7 @@ public class MainActivity extends Activity {
 
             if (activeShowFps) {
                 int pcCount = (pointCloud != null) ? pointCloud.getPointCount() : -1;
-                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount + (pcCount <= 0 ? " (" + ObjPointCloudLoader.lastStatus + ")" : "") + " | " + detectDiscBootStatus();
+                String gfxInfo = "FPS " + currentFps + "/" + activeFpsCap + " | " + activeRenderW + "x" + activeRenderH + (activeFrameSkip ? " | FS" : "") + " | OBJ:" + pcCount + "[B:" + objBlastInteractions + "/T:" + objTrackInteractions + "]" + (pcCount <= 0 ? " (" + ObjPointCloudLoader.lastStatus + ")" : "") + " | " + detectDiscBootStatus();
                 Paint subHud = new Paint(hudPaint);
                 subHud.setTextSize(26f);
                 subHud.setColor(Color.parseColor("#80DEEA"));
@@ -676,6 +679,57 @@ public class MainActivity extends Activity {
             return vmode.isEmpty() ? bootElf : (bootElf + "/" + vmode);
         }
         return "";
+    }
+
+    private void applyBombBlastToPointCloud(float blastX, float blastZ, float radius) {
+        if (pointCloud == null || pointCloud.xyz == null) return;
+        int pts = pointCloud.getPointCount();
+        float[] xyz = pointCloud.xyz;
+        float r2 = radius * radius;
+        for (int i = 0; i < pts; i++) {
+            float px = xyz[i * 3];
+            float pz = xyz[i * 3 + 2];
+            float dx = px - blastX;
+            float dz = pz - blastZ;
+            float d2 = dx * dx + dz * dz;
+            if (d2 < r2) {
+                float dist = (float) Math.sqrt(Math.max(0.001f, d2));
+                float push = (1.0f - (dist / radius)) * 18.0f;
+                xyz[i * 3] = px + (dx / dist) * push;
+                xyz[i * 3 + 2] = pz + (dz / dist) * push;
+                objBlastInteractions++;
+            }
+        }
+    }
+
+    private void applyKartTrackProximity(float kx, float kz, float speed) {
+        if (pointCloud == null || pointCloud.xyz == null || Math.abs(speed) < 0.5f) return;
+        int pts = pointCloud.getPointCount();
+        float[] xyz = pointCloud.xyz;
+        float r2 = 28.0f * 28.0f;
+        for (int i = 0; i < pts; i++) {
+            float px = xyz[i * 3];
+            float pz = xyz[i * 3 + 2];
+            float dx = px - kx;
+            float dz = pz - kz;
+            float d2 = dx * dx + dz * dz;
+            if (d2 < r2) {
+                float dist = (float) Math.sqrt(Math.max(0.001f, d2));
+                float nudge = (1.0f - (dist / 28.0f)) * 1.4f;
+                xyz[i * 3] = px + (dx / dist) * nudge;
+                xyz[i * 3 + 2] = pz + (dz / dist) * nudge;
+                objTrackInteractions++;
+            }
+        }
+    }
+
+    private void reloadPointCloudAsset() {
+        objBlastInteractions = 0;
+        objTrackInteractions = 0;
+        try {
+            pointCloud = ObjPointCloudLoader.loadDefault(this);
+        } catch (Throwable ignored) {
+        }
     }
 
     private String detectDiscBootStatus() {
