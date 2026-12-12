@@ -15,12 +15,14 @@ jobs:
       - name: Checkout bkart-port
         uses: actions/checkout@v4
 
-      - name: Install X11 and build dependencies
+      - name: Install build and dev dependencies
         shell: bash
         run: |
           sudo apt-get update -y
           sudo apt-get install -y --no-install-recommends \
-            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev
+            pkg-config \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev \
+            libasound2-dev libpulse-dev libudev-dev
 
       - name: Decode ELF from secret if provided
         shell: bash
@@ -40,7 +42,11 @@ jobs:
         shell: bash
         run: |
           git clone --recurse-submodules https://github.com/ran-j/PS2Recomp.git /tmp/PS2Recomp
-          cmake -S /tmp/PS2Recomp -B /tmp/PS2Recomp/build -DPS2X_BUILD_TEST=OFF -DPS2X_BUILD_STUDIO=OFF
+          cmake -S /tmp/PS2Recomp -B /tmp/PS2Recomp/build -DPS2X_BUILD_TEST=OFF -DPS2X_BUILD_STUDIO=OFF || {
+            echo "=== 30 BARIS TERAKHIR LOG CMAKE ==="
+            tail -n 30 /tmp/PS2Recomp/build/CMakeFiles/CMakeConfigureLog.yaml 2>/dev/null || true
+            exit 1
+          }
           cmake --build /tmp/PS2Recomp/build --target ps2_analyzer -j
 
       - name: Run ps2_analyzer on ELF
