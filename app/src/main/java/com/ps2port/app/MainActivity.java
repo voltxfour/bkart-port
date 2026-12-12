@@ -46,6 +46,8 @@ public class MainActivity extends Activity {
     private ObjPointCloudLoader.PointCloud activePointCloud = null;
     private float arenaHalfW = 360f;
     private float arenaHalfH = 210f;
+    private float[] basePointCloudXyz = null;
+    private int objRelaxSteps = 0;
     private int objBlastInteractions = 0;
     private int objTrackInteractions = 0;
     private int lapCount = 1;
@@ -681,6 +683,35 @@ public class MainActivity extends Activity {
         return "";
     }
 
+    private void ensureBasePointCloudSnapshot() {
+        if (pointCloud == null || pointCloud.xyz == null) return;
+        ensureBasePointCloudSnapshot();
+        if (basePointCloudXyz == null || basePointCloudXyz.length != pointCloud.xyz.length) {
+            basePointCloudXyz = java.util.Arrays.copyOf(pointCloud.xyz, pointCloud.xyz.length);
+        }
+    }
+
+    private void relaxPointCloudPoints() {
+        if (pointCloud == null || pointCloud.xyz == null) return;
+        ensureBasePointCloudSnapshot();
+        if (basePointCloudXyz == null) return;
+        float[] cur = pointCloud.xyz;
+        int len = Math.min(cur.length, basePointCloudXyz.length);
+        boolean moved = false;
+        for (int i = 0; i < len; i++) {
+            float diff = basePointCloudXyz[i] - cur[i];
+            if (Math.abs(diff) > 0.01f) {
+                cur[i] = cur[i] + diff * 0.12f;
+                moved = true;
+            } else {
+                cur[i] = basePointCloudXyz[i];
+            }
+        }
+        if (moved) {
+            objRelaxSteps++;
+        }
+    }
+
     private void applyBombBlastToPointCloud(float blastX, float blastZ, float radius) {
         if (pointCloud == null || pointCloud.xyz == null) return;
         int pts = pointCloud.getPointCount();
@@ -702,7 +733,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void applyKartTrackProximity(float kx, float kz, float speed) {
+    private void relaxPointCloudPoints();
+            applyKartTrackProximity(float kx, float kz, float speed) {
         if (pointCloud == null || pointCloud.xyz == null || Math.abs(speed) < 0.5f) return;
         int pts = pointCloud.getPointCount();
         float[] xyz = pointCloud.xyz;
@@ -726,6 +758,8 @@ public class MainActivity extends Activity {
     private void reloadPointCloudAsset() {
         objBlastInteractions = 0;
         objTrackInteractions = 0;
+        objRelaxSteps = 0;
+        basePointCloudXyz = null;
         try {
             pointCloud = ObjPointCloudLoader.loadDefault(this);
         } catch (Throwable ignored) {
@@ -738,7 +772,7 @@ public class MainActivity extends Activity {
             + " SPD:" + Math.round(kartSpeed * 10f) / 10f
             + " OBJ_PTS:" + pts
             + " OBJ_HIT:" + (objBlastInteractions + objTrackInteractions)
-            + "(B:" + objBlastInteractions + "/T:" + objTrackInteractions + ")";
+            + "(B:" + objBlastInteractions + "/T:" + objTrackInteractions + "/R:" + objRelaxSteps + ")";
     }
 
     private String detectDiscBootStatus() {

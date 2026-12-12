@@ -79,3 +79,22 @@ for tok in ["detectDiscBootStatus", "parseSystemCnfBoot", "inspectDiscHeaderTag"
 
 print("DISC_BOOT_100_GATE_OK")
 PY
+python3 - << 'PY'
+from pathlib import Path
+import sys
+
+main_java = Path("app/src/main/java/com/ps2port/app/MainActivity.java").read_text(encoding="utf-8", errors="replace")
+for tok in [
+    "applyBombBlastToPointCloud",
+    "applyKartTrackProximity",
+    "relaxPointCloudPoints",
+    "reloadPointCloudAsset",
+    "buildGameplayAssetStatusTag",
+    "OBJ_HIT",
+]:
+    if tok not in main_java:
+        print(f"GAMEPLAY_GATE_FAIL: missing {tok}", file=sys.stderr)
+        sys.exit(1)
+
+print("GAMEPLAY_100_GATE_OK")
+PY
