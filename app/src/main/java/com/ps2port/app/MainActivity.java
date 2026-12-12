@@ -609,6 +609,18 @@ public class MainActivity extends Activity {
             + " snd=" + liveAudioSamples;
     }
 
+    private String formatDiscSizeTag(java.io.File f) {
+        if (f == null || !f.exists() || !f.isFile()) return "0B";
+        long len = f.length();
+        if (len >= 1024L * 1024L) {
+            return (len / (1024L * 1024L)) + "MB";
+        }
+        if (len >= 1024L) {
+            return (len / 1024L) + "KB";
+        }
+        return len + "B";
+    }
+
     private String inspectDiscHeaderTag(java.io.File f) {
         if (f == null || !f.exists() || !f.isFile() || f.length() < 4) {
             return "EMPTY";
@@ -617,20 +629,20 @@ public class MainActivity extends Activity {
             byte[] head = new byte[4];
             int n = raf.read(head);
             if (n >= 4 && head[0] == 0x7f && head[1] == 'E' && head[2] == 'L' && head[3] == 'F') {
-                return "ELF";
+                return "ELF:" + formatDiscSizeTag(f);
             }
             if (n >= 4 && head[0] == 'C' && head[1] == 'I' && head[2] == 'S' && head[3] == 'O') {
-                return "CSO";
+                return "CSO:" + formatDiscSizeTag(f);
             }
             long isoOff = 0x8001L;
             if (raf.length() >= isoOff + 5) {
                 raf.seek(isoOff);
                 byte[] cd = new byte[5];
                 if (raf.read(cd) == 5 && cd[0] == 'C' && cd[1] == 'D' && cd[2] == '0' && cd[3] == '0' && cd[4] == '1') {
-                    return "ISO";
+                    return "ISO:" + formatDiscSizeTag(f);
                 }
             }
-            return "RAW";
+            return "RAW:" + formatDiscSizeTag(f);
         } catch (java.io.IOException ignored) {
             return "ERR";
         }

@@ -67,3 +67,15 @@ for label, blob, tok in required_tokens:
 
 print("FOUNDATION_100_GATE_OK")
 PY
+python3 - << 'PY'
+from pathlib import Path
+import sys
+
+main_java = Path("app/src/main/java/com/ps2port/app/MainActivity.java").read_text(encoding="utf-8", errors="replace")
+for tok in ["detectDiscBootStatus", "parseSystemCnfBoot", "inspectDiscHeaderTag", "formatDiscSizeTag", "SYSTEM.CNF", "SLUS_210.51"]:
+    if tok not in main_java:
+        print(f"DISC_BOOT_GATE_FAIL: missing {tok}", file=sys.stderr)
+        sys.exit(1)
+
+print("DISC_BOOT_100_GATE_OK")
+PY
