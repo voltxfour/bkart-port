@@ -24,3 +24,46 @@ python3 -B -I tests/test_cdvd_io.py
 python3 -B -I tests/test_ps2iso.py
 python3 -B -I tests/test_r5900_disasm.py
 python3 -B -I tests/test_r5900_recomp.py
+python3 - << 'PY'
+from pathlib import Path
+import sys
+
+root = Path(".")
+required_files = [
+    "app/src/main/java/com/ps2port/app/MainActivity.java",
+    "app/src/main/java/com/ps2port/app/PadTelemetryBridge.java",
+    "app/src/main/java/com/ps2port/app/ObjPointCloudLoader.java",
+    "app/src/main/cpp/jni_bridge.c",
+    "run_tests.sh",
+]
+for rel in required_files:
+    p = root / rel
+    if not p.is_file() or p.stat().st_size == 0:
+        print(f"FOUNDATION_GATE_FAIL: missing {rel}", file=sys.stderr)
+        sys.exit(1)
+
+wf_dir = root / ".github/workflows"
+workflows = list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml")) if wf_dir.is_dir() else []
+if not workflows:
+    print("FOUNDATION_GATE_FAIL: missing CI workflow in .github/workflows", file=sys.stderr)
+    sys.exit(1)
+
+main_java = (root / "app/src/main/java/com/ps2port/app/MainActivity.java").read_text(encoding="utf-8", errors="replace")
+pad_java = (root / "app/src/main/java/com/ps2port/app/PadTelemetryBridge.java").read_text(encoding="utf-8", errors="replace")
+jni_c = (root / "app/src/main/cpp/jni_bridge.c").read_text(encoding="utf-8", errors="replace")
+
+required_tokens = [
+    ("MainActivity", main_java, "AudioTrack"),
+    ("MainActivity", main_java, "320"),
+    ("MainActivity", main_java, "Simpan Log APK"),
+    ("MainActivity", main_java, "detectDiscBootStatus"),
+    ("PadTelemetryBridge", pad_java, "formatTelemetryPrefix"),
+    ("jni_bridge.c", jni_c, "JNIEXPORT"),
+]
+for label, blob, tok in required_tokens:
+    if tok not in blob:
+        print(f"FOUNDATION_GATE_FAIL: missing token {tok} in {label}", file=sys.stderr)
+        sys.exit(1)
+
+print("FOUNDATION_100_GATE_OK")
+PY
